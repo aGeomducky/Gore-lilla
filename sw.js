@@ -1,6 +1,6 @@
 // Saves the whole game on the device the first time you open it with Wi-Fi,
 // so after that it starts with no internet. Change VERSION whenever you upload new files.
-const VERSION = 'gorelila-v8';
+const VERSION = 'gorelila-v13';
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',

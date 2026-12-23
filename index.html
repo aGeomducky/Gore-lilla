@@ -38,8 +38,8 @@
   <button class="btn" id="vrBtn" disabled>Play in VR</button>
   <div id="vrnote">Checking for VR…</div>
   <button class="btn alt" id="pcBtn" disabled>Loading...</button>
-  <div class="keys">Computer: WASD move · Shift run · Space jump · C crouch (vents) · F headlamp · Esc pause</div>
-  <div class="keys">VR: push the ground with your hands to move · climb anything · pull the string on your helmet (or press Y) for your headlamp · Right stick = snap turn</div>
+  <div class="keys">Computer: WASD move · Shift run · Space jump · C crouch (vents) · E grab / throw · F headlamp · V bug camera · Esc pause</div>
+  <div class="keys">VR: push the ground with your hands to move · climb anything · bottom grip = pick up arms and organs · pull the string on your helmet (or press Y) for your headlamp · Right stick = snap turn · X = bug camera</div>
 </div>
 
 <!-- MAP 1: The Base. Add more maps as more <script type="application/json" data-map> blocks. -->
@@ -1966,50 +1966,264 @@ function setSawSound(rev, level) {
 }
 
 // ================= GORE: blood particles + splats =================
-const BLOOD_N = 600;
-const blood = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 6, 5), new THREE.MeshBasicMaterial({ color: 0x9a0000 }), BLOOD_N);
-blood.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-blood.frustumCulled = false;
-scene.add(blood);
-const bP = Array.from({ length: BLOOD_N }, () => ({ p: new V(), v: new V(), life: 0 }));
+// ================= LIQUID BLOOD =================
+// In the air: drops, strings and mist. On floors: pools that really flow. On walls: drops that stick and run down.
+// On apes: it soaks into the fur and drips. On you: your visor, hands and chainsaw.
+const bloodMat = () => new THREE.MeshPhongMaterial({ color: 0x5e0104, emissive: 0x140000, specular: 0xb86a6a, shininess: 110 });
+const BLOOD_N = 1000;
+const blood = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), bloodMat(), BLOOD_N);
+blood.instanceMatrix.setUsage(THREE.DynamicDrawUsage); blood.frustumCulled = false; blood.count = 0; scene.add(blood);
+const bP = Array.from({ length: BLOOD_N }, () => ({ p: new V(), v: new V(), life: 0, r: 0.01, mist: false, floor: 0, near: null }));
 let bIdx = 0;
-const dummy = new THREE.Object3D();
-function spawnBlood(at, dir, n, spread = 2.6) {
+const dummy = new THREE.Object3D(), UP = new V(0, 1, 0), FRONT = new V(0, 0, 1), _bd = new V();
+const rnd = (k = 1) => (Math.random() - .5) * 2 * k;
+const bloodFloor = at => { const f = floorHeight(at.x, at.z, at.y, 0); return f < WATER_Y && inWater(at.x, at.z) ? WATER_Y : f; };
+const wallsNear = (at, r) => boxes.filter(b => b.max.y - b.min.y > 0.5 && at.x > b.min.x - r && at.x < b.max.x + r && at.z > b.min.z - r && at.z < b.max.z + r && at.y > b.min.y - 2 && at.y < b.max.y + 2);
+function drop(at, v, r, life, floor, mist = false, near = null) {
+  const b = bP[bIdx]; bIdx = (bIdx + 1) % BLOOD_N;
+  b.p.copy(at); b.v.copy(v); b.r = r; b.life = life; b.floor = floor; b.mist = mist; b.near = near;
+}
+function spawnBlood(at, dir, n, spread = 2.6, near = null) {
+  const f = bloodFloor(at), v = new V(); if (!near && n > 20) near = wallsNear(at, 5);
   for (let i = 0; i < n; i++) {
-    const b = bP[bIdx]; bIdx = (bIdx + 1) % BLOOD_N;
-    b.p.copy(at);
-    b.v.set(Math.random() - .5, Math.random() - .3, Math.random() - .5).multiplyScalar(spread * 2)
-      .addScaledVector(dir, (Math.random() - .5) * 4).add(new V(0, 1.5, 0));
-    b.life = 1.5 + Math.random();
+    v.set(rnd(), rnd() + 0.4, rnd()).multiplyScalar(spread).addScaledVector(dir, rnd(2)); v.y += spread > 1 ? 1.5 : 0;
+    drop(at, v, 0.005 + Math.random() ** 3 * 0.02, 4, f, false, near);
   }
+}
+// the big spray when something is cut. n = the cut's direction, fling = the way the blade was moving
+function bloodBurst(at, n, fling, self) {
+  const f = bloodFloor(at), v = new V(), side = new V().crossVectors(n, fling).normalize(), p = new V(), near = wallsNear(at, 6);
+  spawnBlood(at, n, 90, 2.2, near);
+  for (let k = 0; k < 9; k++) { // strings: a row of drops where each one is a bit slower than the one before
+    const a = rnd(0.7), sp = 3 + Math.random() * 3.5, up = 1 + Math.random() * 2.5, len = 12 + (Math.random() * 12 | 0);
+    for (let i = 0; i < len; i++) {
+      const q = 1 - i / len * 0.55;
+      v.copy(fling).multiplyScalar(sp * q).addScaledVector(side, a * sp * q).addScaledVector(n, rnd(0.25)); v.y += up * q;
+      drop(p.copy(at).addScaledVector(side, a * 0.15), v, 0.006 + (1 - i / len) * 0.009, 4, f, false, near);
+    }
+  }
+  for (let i = 0; i < 130; i++) { // mist
+    v.set(rnd(), rnd(), rnd()).multiplyScalar(1.6).addScaledVector(fling, Math.random() * 3);
+    drop(at, v, 0.002 + Math.random() * 0.003, 0.7 + Math.random() * 1.1, f, true, near);
+  }
+  splashOnApes(at, fling, self); splashOnYou(at);
 }
 function updateBlood(dt) {
-  for (let i = 0; i < BLOOD_N; i++) {
-    const b = bP[i];
-    if (b.life > 0) {
-      b.life -= dt;
-      if (b.p.y > 0.02) { b.v.y -= G * dt; b.p.addScaledVector(b.v, dt); }
-      if (b.p.y < 0.02) { b.p.y = 0.02; b.v.set(0, 0, 0); }
-      dummy.position.copy(b.p); dummy.scale.setScalar(Math.min(1, b.life * 2));
-    } else dummy.scale.setScalar(0);
-    dummy.updateMatrix(); blood.setMatrixAt(i, dummy.matrix);
+  let c = 0;
+  for (const b of bP) {
+    if (b.life <= 0) continue;
+    b.life -= dt; if (b.life <= 0) continue;
+    if (b.mist) { b.v.multiplyScalar(Math.exp(-4 * dt)); b.v.y -= G * 0.12 * dt; } else b.v.y -= G * dt;
+    b.p.addScaledVector(b.v, dt);
+    if (b.p.y < b.floor) { b.p.y = b.floor; b.life = 0; landDrop(b); continue; }
+    if (b.near) { let hit = false; for (const x of b.near) if (b.p.x > x.min.x && b.p.x < x.max.x && b.p.z > x.min.z && b.p.z < x.max.z && b.p.y > x.min.y && b.p.y < x.max.y) { hitSurface(b, x); hit = true; break; } if (hit) { b.life = 0; continue; } }
+    const fade = Math.min(1, b.life * 2), sp = b.v.length(), st = b.mist ? 1 : 1 + Math.min(3.5, sp * 0.5);
+    dummy.position.copy(b.p);
+    if (sp > 0.05) dummy.quaternion.setFromUnitVectors(UP, _bd.copy(b.v).divideScalar(sp));
+    dummy.scale.set(b.r * fade / Math.sqrt(st), b.r * st * fade, b.r * fade / Math.sqrt(st));
+    dummy.updateMatrix(); blood.setMatrixAt(c++, dummy.matrix);
   }
-  blood.instanceMatrix.needsUpdate = true;
+  blood.count = c; if (c) blood.instanceMatrix.needsUpdate = true;
+  updateRuns(dt); updatePools(dt); updateSoak(dt); updateYou(dt);
 }
-// blood splats use the model pack's Blood_Splat_1-6 textures (dark red circles until they load)
-const splatMats = [1, 2, 3, 4, 5, 6].map(i => {
-  const m = new THREE.MeshBasicMaterial({ color: 0x4a0000, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  new THREE.TextureLoader().load(`${APE_DIR}Textures/Blood_Splat_${i}.png`, t => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.color.set(0xffffff); m.needsUpdate = true; });
+
+// ---- spots that stay where a drop landed (floor, walls, props) ----
+const SPOT_N = 1600, spots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 5), bloodMat(), SPOT_N);
+spots.frustumCulled = false; spots.count = 0; scene.add(spots); let spotIdx = 0;
+function spot(p, n, r, stretch = 1) {
+  dummy.position.copy(p); dummy.quaternion.setFromUnitVectors(FRONT, n); if (n.y > 0.5) dummy.rotateZ(Math.random() * 6.28);
+  dummy.scale.set(r, r * stretch, 0.0015); dummy.updateMatrix(); spots.setMatrixAt(spotIdx, dummy.matrix);
+  spotIdx = (spotIdx + 1) % SPOT_N; spots.count = Math.min(SPOT_N, Math.max(spots.count, spotIdx || SPOT_N)); spots.instanceMatrix.needsUpdate = true;
+}
+function landDrop(b) {
+  if (b.floor === WATER_Y && waterRects.length) return; // gone in the water
+  if (b.mist) { if (Math.random() < 0.2) spot(b.p, UP, b.r * 1.5); return; }
+  if (!feedPool(b.p.x, b.floor, b.p.z, b.r * 90, false)) spot(b.p.setY(b.floor + 0.002), UP, b.r * (1.5 + Math.random()), 1 + Math.random() * 0.8);
+}
+function hitSurface(b, x) { // which side of the box did it hit?
+  const e = [[b.p.x - x.min.x, -1, 0, 0], [x.max.x - b.p.x, 1, 0, 0], [b.p.z - x.min.z, 0, 0, -1], [x.max.z - b.p.z, 0, 0, 1], [x.max.y - b.p.y, 0, 1, 0], [b.p.y - x.min.y, 0, -1, 0]].sort((a, c) => a[0] - c[0])[0];
+  const n = new V(e[1], e[2], e[3]), p = b.p.clone().addScaledVector(n, e[0] + 0.002);
+  if (b.mist) { if (Math.random() < 0.35) spot(p, n, b.r * 1.6); return; }
+  spot(p, n, b.r * (1.6 + Math.random() * 1.2), 1 + Math.random() * 0.7);
+  if (n.y === 0 && (b.r > 0.011 || Math.random() < 0.22)) startRun(p, n, b.r, Math.max(b.floor, x.min.y));
+}
+
+// ---- drops running down walls ----
+const RUN_N = 320, runs = [], runMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 8), bloodMat(), RUN_N * 2);
+runMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); runMesh.frustumCulled = false; runMesh.count = 0; scene.add(runMesh); let runsMoving = false;
+function startRun(p, n, r, bottom) {
+  runs.push({ p: p.clone(), n: n.clone(), w: r * 0.45, len: 0, max: 0.12 + r * r * 5500 * (0.5 + Math.random()), sp: 0.12 + r * 16, wait: Math.random() * 0.8, bottom, done: false });
+  if (runs.length > RUN_N) runs.shift(); runsMoving = true;
+}
+function updateRuns(dt) {
+  if (!runsMoving) return; runsMoving = false; let c = 0;
+  for (const u of runs) {
+    if (!u.done) {
+      runsMoving = true;
+      if (u.wait > 0) u.wait -= dt;
+      else {
+        u.len += u.sp * Math.max(0.06, 1 - u.len / u.max) * dt;
+        if (Math.random() < dt * 0.7) u.wait = 0.2 + Math.random() * 1.2;       // real drips stop and start
+        if (u.p.y - u.len <= u.bottom) { u.done = true; feedPool(u.p.x + u.n.x * 0.05, u.bottom, u.p.z + u.n.z * 0.05, 6, true); }
+        else if (u.len > u.max * 0.94) u.done = true;
+      }
+    }
+    dummy.quaternion.setFromUnitVectors(FRONT, u.n);
+    const h = Math.max(u.len, 0.004);
+    dummy.position.copy(u.p); dummy.position.y -= h * 0.5; dummy.scale.set(u.w, h * 0.55, 0.0015); dummy.updateMatrix(); runMesh.setMatrixAt(c++, dummy.matrix);
+    dummy.position.copy(u.p); dummy.position.y -= h; dummy.scale.set(u.w * 1.5, u.w * 2.1, 0.004); dummy.updateMatrix(); runMesh.setMatrixAt(c++, dummy.matrix); // the bead at the bottom
+  }
+  runMesh.count = c; runMesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---- pools: a small liquid simulation. It spreads, runs the way the floor leans, goes around things and over edges ----
+const PG = 96, PS = 3, PC = PS / PG, POOL_N = 10, FILM = 0.13, pools = [];
+class Pool {
+  constructor() {
+    this.h = new Float32Array(PG * PG); this.b = new Float32Array(PG * PG); this.solid = new Uint8Array(PG * PG); this.half = new Uint16Array(PG * PG);
+    this.tex = new THREE.DataTexture(this.half, PG, PG, THREE.RedFormat, THREE.HalfFloatType); this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, envMap: shineMap(), envMapIntensity: 0.07 });
+    m.onBeforeCompile = s => {
+      s.uniforms.hTex = { value: this.tex };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = uv;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform sampler2D hTex;\nfloat hAt(vec2 p){ const float t = 1.0/' + PG + '.0; return texture2D(hTex,p).r*.4 + (texture2D(hTex,p+vec2(t,0.)).r+texture2D(hTex,p-vec2(t,0.)).r+texture2D(hTex,p+vec2(0.,t)).r+texture2D(hTex,p-vec2(0.,t)).r)*.15; }')
+        .replace('#include <map_fragment>', 'float bh = hAt(vP); float bw = max(fwidth(bh), .012); float ba = smoothstep(.075 - bw, .075 + bw, bh); if (ba < .01) discard; diffuseColor.rgb = mix(vec3(.13,.001,.003), vec3(.035,.0,.0008), smoothstep(.06,.55,bh)); diffuseColor.a = ba * mix(.9,.985,smoothstep(.08,.3,bh));')
+        .replace('#include <normal_fragment_maps>', 'const float bt = 1.0/' + PG + '.0; vec2 bg = vec2(hAt(vP+vec2(bt,0.))-hAt(vP-vec2(bt,0.)), hAt(vP+vec2(0.,bt))-hAt(vP-vec2(0.,bt))); normal = normalize((viewMatrix*vec4(normalize(vec3(-bg.x*1.6,1.,-bg.y*1.6)),0.)).xyz);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.008,.0,.0);');
+    };
+    m.customProgramCacheKey = () => 'pool';
+    const g = new THREE.BufferGeometry(), q = PS / 2;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-q, 0, -q, q, 0, -q, q, 0, q, -q, 0, q], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 2, 1, 0, 3, 2]);
+    this.mesh = new THREE.Mesh(g, m); this.mesh.visible = false; this.mesh.renderOrder = 1; scene.add(this.mesh); this.still = 99; this.used = -1;
+  }
+  place(x, y, z) {
+    this.x = x - PS / 2; this.y = y; this.z = z - PS / 2; this.h.fill(0); this.solid.fill(0); this.mesh.position.set(x, y + 0.004, z); this.mesh.visible = true; this.used = poolClock++; this.acc = 0;
+    const near = boxes.filter(b => b.max.x > this.x && b.min.x < this.x + PS && b.max.z > this.z && b.min.z < this.z + PS), a = Math.random() * 6.28, sx = Math.cos(a) * 0.5, sz = Math.sin(a) * 0.5, f1 = Math.random() * 9, f2 = Math.random() * 9;
+    for (let j = 0; j < PG; j++) for (let i = 0; i < PG; i++) {
+      const wx = this.x + (i + .5) * PC, wz = this.z + (j + .5) * PC, k = j * PG + i; let top = BASE_Y - 1, block = false;
+      for (const b of near) if (wx > b.min.x && wx < b.max.x && wz > b.min.z && wz < b.max.z) { if (b.min.y < y + 0.05 && b.max.y > y + 0.03) block = true; else if (b.max.y <= y + 0.03) top = Math.max(top, b.max.y); }
+      this.solid[k] = block ? 1 : (mapModel && top < y - 0.03) ? 2 : 0; // 1 = something stands here, 2 = edge: it runs off
+      this.b[k] = (sx * i + sz * j) / PG + 0.09 * Math.sin(wx * 5 + f1) * Math.cos(wz * 4.3 + f2) + 0.05 * Math.sin(wx * 13 + f2) * Math.sin(wz * 11 + f1); // floors are never perfectly flat
+    }
+  }
+  has(x, z, m = 0) { return x > this.x + m && x < this.x + PS - m && z > this.z + m && z < this.z + PS - m; }
+  at(x, z) { return this.h[(((z - this.z) / PC) | 0) * PG + (((x - this.x) / PC) | 0)]; }
+  add(x, z, vol, rad) {
+    const ci = (x - this.x) / PC, cj = (z - this.z) / PC, r = Math.max(1, rad / PC); let sum = 0; const w = [];
+    for (let j = Math.max(1, cj - r | 0); j <= Math.min(PG - 2, cj + r); j++) for (let i = Math.max(1, ci - r | 0); i <= Math.min(PG - 2, ci + r); i++) { const d = Math.hypot(i + .5 - ci, j + .5 - cj) / r, k = j * PG + i; if (d < 1 && !this.solid[k]) { const q = 1 - d * d; w.push([k, q]); sum += q; } }
+    for (const [k, q] of w) this.h[k] = Math.min(2.5, this.h[k] + vol * q / sum); this.still = 0; this.dirty = true;
+  }
+  stir(x, z, vx, vz) { // a hand or body moving through it pushes it along
+    const ci = (x - this.x) / PC | 0, cj = (z - this.z) / PC | 0, l = Math.hypot(vx, vz) || 1, di = Math.round(vx / l * 3), dj = Math.round(vz / l * 3), h = this.h;
+    for (let j = cj - 2; j <= cj + 2; j++) for (let i = ci - 2; i <= ci + 2; i++) { if (i < 4 || j < 4 || i > PG - 5 || j > PG - 5) continue; const k = j * PG + i, t = (j + dj) * PG + i + di; if (this.solid[t]) continue; const q = h[k] * 0.4; h[k] -= q; h[t] += q; }
+    this.still = 0; this.dirty = true;
+  }
+  step() {
+    const h = this.h, b = this.b, s = this.solid; let moved = 0;
+    const pass = d => { for (let j = 1; j < PG - 2; j++) for (let i = 1; i < PG - 2; i++) {
+      const k = j * PG + i, q = k + d, hk = h[k], hq = h[q]; if ((hk <= FILM && hq <= FILM) || s[k] === 1 || s[q] === 1) continue;
+      const g = hk + b[k] - hq - b[q], u = g > 0 ? hk : hq; if (u <= FILM) continue;
+      let f = g * (u - FILM) * 0.5; const lim = (u - FILM) * 0.22; if (f > lim) f = lim; else if (f < -lim) f = -lim;
+      h[k] -= f; h[q] += f; moved += f < 0 ? -f : f; } };
+    pass(1); pass(PG);
+    for (let k = 0; k < h.length; k++) if (s[k] === 2 && h[k] > 0.05) h[k] *= 0.8;
+    this.dirty = true; this.still = moved < 0.25 ? this.still + 1 : 0;
+  }
+  upload() { const H = THREE.DataUtils.toHalfFloat; for (let k = 0; k < this.h.length; k++) this.half[k] = this.h[k] ? H(this.h[k]) : 0; this.tex.needsUpdate = true; this.dirty = false; }
+}
+let poolClock = 0;
+const poolAt = (x, y, z, m = 0) => pools.find(p => p.mesh.visible && Math.abs(p.y - y) < 0.03 && p.has(x, z, m));
+function feedPool(x, y, z, vol, make, rad = 0.05) { // true if there was liquid (or a pool was made) here
+  let p = poolAt(x, y, z, make ? 0.5 : 0.1);
+  if (!make) { if (!p || p.at(x, z) < 0.05) return false; p.add(x, z, vol, 0.05); return true; }
+  if (!p && poolAt(x, y, z, 0.12)) p = poolAt(x, y, z, 0.12);
+  if (!p) { p = pools.length < POOL_N ? pools[pools.push(new Pool()) - 1] : pools.reduce((a, c) => c.used < a.used ? c : a); p.place(x, y, z); }
+  p.used = poolClock++; p.add(x, z, vol, rad); return true;
+}
+function updatePools(dt) {
+  for (const p of pools) if (p.mesh.visible && p.still < 25) { p.acc = Math.min(0.1, p.acc + dt); while (p.acc > 1 / 45) { p.acc -= 1 / 45; p.step(); } if (p.dirty) p.upload(); }
+}
+function splat(x, y, z, size = 1) { // a big splash on the floor: becomes a pool
+  if (y < WATER_Y && inWater(x, z)) return;
+  feedPool(x, y, z, 45 * size, true, 0.13 * size);
+  for (let i = 0; i < 5 * size; i++) { const a = Math.random() * 6.28, d = (0.15 + Math.random() * 0.35) * size; feedPool(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 5 * size, true, 0.045); }
+}
+function stirBlood(pos, v) { const y = bloodFloor(pos); if (pos.y - y > 0.16) return false; const p = poolAt(pos.x, y, pos.z, 0.2); if (!p || p.at(pos.x, pos.z) < 0.08) return false; if (Math.hypot(v.x, v.z) > 0.3) p.stir(pos.x, pos.z, v.x, v.z); return true; }
+
+// ---- blood soaking into fur: spots painted by the skin's own shader, so they move with the ape and drip down ----
+const SOAK = 14, soaks = new Set();
+function soakable(mat) {
+  const m = mat.clone(), k = { spots: Array.from({ length: SOAK }, () => new THREE.Vector4(0, 0, 0, 0)), run: new Float32Array(SOAK), max: new Float32Array(SOAK), n: 0 };
+  m.userData = { soak: k };
+  m.onBeforeCompile = s => {
+    s.uniforms.sk = { value: k.spots }; s.uniforms.skRun = { value: k.run };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vRest; uniform vec4 sk[${SOAK}]; uniform float skRun[${SOAK}];
+float soak() { if (sk[0].w <= 0.) return 0.; float b = 0., nz = sin(vRest.x*83.+sin(vRest.y*61.)*2.)*sin(vRest.y*71.+vRest.z*97.)*.5 + sin(vRest.x*190.+vRest.z*170.)*sin(vRest.y*210.)*.25;
+  for (int i = 0; i < ${SOAK}; i++) { float r = sk[i].w; if (r <= 0.) break; vec3 d = vRest - sk[i].xyz; float L = skRun[i], dy = clamp(-d.y, 0., L); d.y += dy; d.x += sin(dy*22.+float(i))*.006*step(.01,dy); r *= dy > .001 ? mix(.42, .2, dy/max(L,.001)) : 1.; b = max(b, 1. - smoothstep(r*.72, r, length(d) + nz*r*.38)); }
+  return b; }`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat bSoak = soak(); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13,.002,.004), bSoak*.93);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, bSoak);');
+  };
+  m.customProgramCacheKey = () => 'soak';
   return m;
-});
-const splatGeo = new THREE.PlaneGeometry(1.1, 1.1);
-const splats = []; let sIdx = 0;
-for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(splatGeo, splatMats[i % 6]); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); splats.push(m); }
-function splat(x, y, z, size = 1) {
-  if (y < WATER_Y && inWater(x, z)) y = WATER_Y; // blood floats
-  const m = splats[sIdx]; sIdx = (sIdx + 1) % splats.length;
-  m.rotation.z = Math.random() * 6.28;
-  m.position.set(x, y + 0.012 + (sIdx % 5) * 0.002, z); m.scale.setScalar(size * (0.5 + Math.random() * 0.8)); m.visible = true;
+}
+function soakAt(mat, p, r, run) {
+  const k = mat.userData.soak; if (!k) return; const i = k.n < SOAK ? k.n++ : (Math.random() * SOAK) | 0;
+  k.spots[i].set(p.x, p.y, p.z, r); k.run[i] = 0; k.max[i] = run; soaks.add(k);
+}
+function updateSoak(dt) { for (const k of soaks) { let go = false; for (let i = 0; i < k.n; i++) if (k.run[i] < k.max[i] * 0.97) { k.run[i] += (k.max[i] - k.run[i]) * 0.35 * dt; go = true; } if (!go) soaks.delete(k); } }
+function cleanSoak(mat) { const k = mat?.userData?.soak; if (k) { k.n = 0; k.spots.forEach(s => s.w = 0); } }
+function splashOnApes(at, fling, self) { // anyone close by gets sprayed, on the side facing the cut
+  for (const b of bots) {
+    if (!b.alive || !b.ape || b === self) continue;
+    const d = b.center().distanceTo(at); if (d > 2.6 || d < 0.05) continue;
+    const body = firstMesh(b.ape.root.getObjectByName('Ape_Body')); if (!body?.material.userData.soak) continue;
+    const k = bakeMesh(body), rest = body.geometry.userData.bake.P, to = new V(), want = Math.round((3 - d) * 4.5 + 2);
+    for (let i = 0, got = 0; i < 260 && got < want; i++) {
+      const v = (Math.random() * k.vc) | 0; to.set(at.x - k.wp[v * 3], at.y - k.wp[v * 3 + 1], at.z - k.wp[v * 3 + 2]).normalize();
+      if (to.x * k.wn[v * 3] + to.y * k.wn[v * 3 + 1] + to.z * k.wn[v * 3 + 2] < 0.45) continue;
+      soakAt(body.material, new V(rest[v * 3], rest[v * 3 + 1], rest[v * 3 + 2]), 0.022 + Math.random() ** 2 * 0.075, 0.04 + Math.random() * 0.22); got++;
+    }
+  }
+}
+
+// ---- blood on you: visor, hands, chainsaw. Water washes it off. ----
+const VIS_N = 26, visor = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0x5a0004, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false }), VIS_N * 2);
+visor.frustumCulled = false; visor.renderOrder = 7; visor.count = 0; camera.add(visor);
+const vis = []; let sawBlood = 0, sawDrip = 0;
+const redSkin = new THREE.Color(0x6a0205);
+function splashOnYou(at) {
+  const d = headWorld().distanceTo(at); if (d > 2.1) return;
+  for (let i = 0; i < Math.round((2.3 - d) * 6); i++) { // mostly around the edges, so you can still see
+    const a = Math.random() * 6.28, r = 0.16 + Math.random() * 0.2; vis.push({ x: Math.cos(a) * r * 1.25, y: Math.sin(a) * r, r: 0.003 + Math.random() ** 2 * 0.011, len: 0, life: 9 + Math.random() * 9, wait: Math.random() * 1.5 }); }
+  while (vis.length > VIS_N) vis.shift();
+  if (MONSTER_MODE) { sawBlood = Math.min(1, sawBlood + 0.4); sawDrip = 7; }
+  for (const h of hands) h.blood = Math.min(1, (h.blood || 0) + 0.7);
+}
+function updateYou(dt) {
+  let c = 0;
+  for (let i = vis.length - 1; i >= 0; i--) { const q = vis[i]; q.life -= dt; if (q.life <= 0) { vis.splice(i, 1); continue; }
+    if (q.wait > 0) q.wait -= dt; else { const s = q.r * 2.6 * Math.max(0.1, 1 - q.len / (q.r * 26)); q.y -= s * dt; q.len += s * dt; if (Math.random() < dt) q.wait = Math.random(); }
+    const f = Math.min(1, q.life / 2), r = q.r * f; dummy.quaternion.identity();
+    dummy.position.set(q.x, q.y, -0.42); dummy.scale.set(r, r * 1.25, 0.0005); dummy.updateMatrix(); visor.setMatrixAt(c++, dummy.matrix);
+    if (q.len > q.r) { dummy.position.set(q.x, q.y + q.len / 2, -0.421); dummy.scale.set(r * 0.35, q.len * 0.55, 0.0005); dummy.updateMatrix(); visor.setMatrixAt(c++, dummy.matrix); } }
+  visor.count = c; if (c) visor.instanceMatrix.needsUpdate = true;
+  for (const h of hands) {
+    const p = h.mesh.position; if (!h.own) { h.own = h.mesh.material = handMat.clone(); h.last = p.clone(); }
+    if (h.mesh.visible && dt > 0) { _bd.copy(p).sub(h.last).divideScalar(dt); if (stirBlood(p, _bd)) h.blood = 1; }
+    if (h.wasWet) h.blood = Math.max(0, (h.blood || 0) - dt * 1.5); // wash your hands in the sewer
+    h.last.copy(p); h.own.color.copy(handMat.color).lerp(redSkin, (h.blood || 0) * 0.85);
+    if (h.touching && !h.printed && h.blood > 0.25) { spot(h.anchor.clone().addScaledVector(h.normal, -HR + 0.003), h.normal, 0.045, 1.25); for (let i = -1; i < 2; i++) { const o = new V().crossVectors(h.normal, Math.abs(h.normal.y) > 0.5 ? FRONT : UP).multiplyScalar(i * 0.03); o.y += Math.abs(h.normal.y) > 0.5 ? 0 : 0.06; if (Math.abs(h.normal.y) > 0.5) o.z -= 0.06; spot(h.anchor.clone().addScaledVector(h.normal, -HR + 0.003).add(o), h.normal, 0.012, 2.4); } h.blood -= 0.12; } // bloody handprints
+    h.printed = h.touching;
+  }
+  if (sawBar) sawBar.color.set(0xb0b0b0).lerp(redSkin, sawBlood * 0.9);
+  if (sawDrip > 0 && saw.visible) { sawDrip -= dt; if (Math.random() < dt * sawDrip * 2.2) { const at = new V(0, -0.05, -0.2 - Math.random() * 0.6).applyMatrix4(saw.matrixWorld); drop(at, new V(rnd(0.1), 0, rnd(0.1)), 0.006 + Math.random() * 0.006, 3, bloodFloor(at)); } }
+}
+function clearBlood() {
+  bP.forEach(b => b.life = 0); spots.count = 0; spotIdx = 0; runs.length = 0; runMesh.count = 0; vis.length = 0; sawBlood = 0; sawDrip = 0;
+  pools.forEach(p => { p.mesh.visible = false; p.still = 99; }); bots.forEach(b => b.ape && cleanSoak(firstMesh(b.ape.root.getObjectByName('Ape_Body'))?.material));
 }
 
 // ================= SLICING (clean cut of convex shapes) =================
@@ -2106,6 +2320,7 @@ function makePiece(polys, outerMat, worldMatrix, quat, vel, details) {
   return piece;
 }
 function removePiece(p) {
+  if (p.held) { p.held.held = null; p.held = null; }
   scene.remove(p.mesh); if (!p.keepGeo) p.mesh.traverse(o => o.geometry && o.geometry.dispose());
   const i = pieces.indexOf(p); if (i >= 0) pieces.splice(i, 1);
   const j = apePieces.indexOf(p); if (j >= 0) apePieces.splice(j, 1);
@@ -2132,6 +2347,7 @@ function sliceThing(polys, details, worldMatrix, quat, baseVel, outerMat, pWorld
 const dq = new THREE.Quaternion(), tv = new V();
 function updatePieces(dt) {
   for (const p of [...pieces]) {
+    if (p.held) { if (p.capN && p.age < 11) { p.age += dt * 0.5; if (Math.random() < dt * 8 * (1 - p.age / 11)) { const at = p.capC.clone().applyQuaternion(p.mesh.quaternion).add(p.mesh.position); drop(at, new V(rnd(0.15), 0, rnd(0.15)), 0.007 + Math.random() * 0.007, 3, bloodFloor(at)); } } continue; }
     p.age += dt; p.cd -= dt;
     const pos = p.mesh.position;
     p.vel.y -= G * dt;
@@ -2147,7 +2363,13 @@ function updatePieces(dt) {
       p.vel.x *= 0.85; p.vel.z *= 0.85; p.ang.multiplyScalar(0.85);
       if (!p.landed) { p.landed = true; splat(pos.x, fh, pos.z, p.radius * 2); beep(70, 0.12, 'sine', 0.12, -20); }
     }
-    if (p.age < 3 && Math.random() < 0.35) {
+    if (p.capN && p.age < 3.2) {
+      const beat = Math.max(0, Math.sin(p.age * 9)) * (1 - p.age / 3.2);
+      if (beat > 0.25) { const at = tv.copy(p.capC).applyQuaternion(p.mesh.quaternion).add(pos).clone(), dirN = p.capN.clone().applyQuaternion(p.mesh.quaternion), f = bloodFloor(at);
+        for (let i = 0; i < 2; i++) drop(at.clone().add(new V(rnd(0.07), rnd(0.03), rnd(0.07))), dirN.clone().multiplyScalar(1.2 + beat * 2.6).add(new V(rnd(0.35), 0.5 + rnd(0.3), rnd(0.35))).add(p.vel), 0.006 + Math.random() * 0.009, 3, f); }
+    }
+    if (p.capN && p.age < 11 && Math.random() < dt * 9) { const at = tv.copy(p.capC).applyQuaternion(p.mesh.quaternion).add(pos), f = bloodFloor(at); if (f !== WATER_Y || !waterRects.length) feedPool(at.x + rnd(0.05), f, at.z + rnd(0.05), 5 * (1 - p.age / 12), true, 0.05); }
+    else if (!p.capN && p.age < 3 && Math.random() < 0.35) {
       spawnBlood(tv.copy(p.capC).applyQuaternion(p.mesh.quaternion).add(pos), new V(), 1, 0.4);
     }
     if (p.age > 22) { p.vel.set(0, -0.3, 0); p.ang.set(0, 0, 0); }
@@ -2160,7 +2382,7 @@ const APE = { gltf: null, colors: [], ready: false };
 const APE_COLORS = ['Brown', 'Black', 'Gray', 'OffWhite', 'Red', 'Purple', 'Teal', 'Yellow', 'Blue'];
 const isInside = o => /^(Inside_|Ape_EyeCores)/.test(o.name);
 const APE_SCALE = 0.9;            // 1.35 m tall in game, so apes still fit through the vent
-const MAX_APE_PIECES = 14;        // cut apes are heavy, keep only the newest halves
+const MAX_APE_PIECES = 18;        // cut apes are heavy, keep only the newest halves
 async function loadApe() {
   try {
     const gl = new GLTFLoader();
@@ -2183,7 +2405,7 @@ function makeApe(colorIndex) {
   const root = cloneSkinned(APE.gltf.scene);
   root.scale.setScalar(APE_SCALE);
   const body = firstMesh(root.getObjectByName('Ape_Body'));
-  if (body && APE.colors[colorIndex]) { body.material = body.material.clone(); body.material.map = APE.colors[colorIndex]; body.material.needsUpdate = true; }
+  if (body) { body.material = soakable(body.material); if (APE.colors[colorIndex]) body.material.map = APE.colors[colorIndex]; }
   root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
@@ -2337,11 +2559,12 @@ function loosePiece(geo, material, vel, spin) {
   const piece = { mesh, polys: null, verts, radius, capC: new V(), outerMat: null, vel, age: 0, cd: 999, landed: false, ape: true,
     ang: new V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(spin) };
   pieces.push(piece); loosePieces.push(piece);
-  while (loosePieces.length > MAX_LOOSE) { const old = loosePieces.shift(); removePiece(old); }
+  while (loosePieces.length > MAX_LOOSE) removePiece(loosePieces.find(p => !p.held) || loosePieces[0]);
   return piece;
 }
 // an organ the cut went through drops out of the body whole
-function spillOrgan(b, material, n, baseVel) {
+const GRAB_ORGANS = ['Organ_Heart', 'Organ_Brain', 'Organ_Lungs', 'Organ_Liver', 'Organ_Stomach']; // the organs you can pick up
+function spillOrgan(b, material, n, baseVel, layer) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(b.wp, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.wn, 3));
@@ -2350,7 +2573,7 @@ function spillOrgan(b, material, n, baseVel) {
   const side = Math.random() < 0.5 ? -1 : 1;
   const v = baseVel.clone().addScaledVector(n, side * (1.2 + Math.random() * 1.8)).add(new V((Math.random() - .5) * 1.5, 0.8 + Math.random(), (Math.random() - .5) * 1.5));
   const p = loosePiece(geo, material, v, 6);
-  p.bleed = true;
+  p.bleed = true; p.noGrab = !GRAB_ORGANS.includes(layer);
 }
 // a lump of flesh flung out of the cut
 const chunkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cutTexture('Cut_Flesh.jpg', true), roughness: 0.3 }), fatMat = new THREE.MeshStandardMaterial({ map: cutTexture('Cut_Fat.jpg', true), roughness: 0.35 });
@@ -2365,9 +2588,46 @@ function fleshChunk(at, n, baseVel) {
   }
   geo.computeVertexNormals(); geo.translate(at.x + (Math.random() - .5) * 0.25, at.y + (Math.random() - .5) * 0.2, at.z + (Math.random() - .5) * 0.25);
   const side = Math.random() < 0.5 ? -1 : 1;
-  loosePiece(geo, Math.random() < 0.92 ? chunkMat : fatMat, baseVel.clone().addScaledVector(n, side * (1 + Math.random() * 2.5)).add(new V((Math.random() - .5) * 2.5, 1 + Math.random() * 2, (Math.random() - .5) * 2.5)), 12);
+  const lump = loosePiece(geo, Math.random() < 0.92 ? chunkMat : fatMat, baseVel.clone().addScaledVector(n, side * (1 + Math.random() * 2.5)).add(new V((Math.random() - .5) * 2.5, 1 + Math.random() * 2, (Math.random() - .5) * 2.5)), 12); lump.noGrab = true;
 }
 // cut a whole ape model (all layers) along a plane; returns true if it really split
+// which pieces of a mesh still hang together? gives every vertex a group number
+function islands(o) {
+  const P = o.p, n = P.length / 3, up = new Int32Array(n), size = Math.max(1024, 1 << Math.ceil(Math.log2(n * 2 + 1))), tab = new Int32Array(size).fill(-1);
+  const find = i => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; };
+  for (let i = 0; i < n; i++) { // points in the same place count as one
+    const x = Math.round(P[i * 3] * 8000), y = Math.round(P[i * 3 + 1] * 8000), z = Math.round(P[i * 3 + 2] * 8000); let k = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
+    up[i] = i;
+    for (;;) { const t = tab[k]; if (t < 0) { tab[k] = i; break; } if (Math.round(P[t * 3] * 8000) === x && Math.round(P[t * 3 + 1] * 8000) === y && Math.round(P[t * 3 + 2] * 8000) === z) { up[i] = t; break; } k = (k + 1) & (size - 1); }
+  }
+  for (let t = 0; t < o.i.length; t += 3) { const a = find(o.i[t]), b = find(o.i[t + 1]); if (a !== b) up[b] = a; const c = find(o.i[t + 2]), r = find(a); if (c !== r) up[c] = r; }
+  const id = new Int32Array(n), ids = new Map(); let g = 0;
+  for (let i = 0; i < n; i++) { const r = find(i); if (!ids.has(r)) ids.set(r, g++); id[i] = ids.get(r); }
+  return { id, count: g };
+}
+function looseParts(half) {
+  const skin = [...half.values()].find(o => o.skin); if (!skin || !skin.i.length) return [half];
+  const S = islands(skin); if (S.count < 2) return [half];
+  const tris = new Int32Array(S.count); for (let t = 0; t < skin.i.length; t += 3) tris[S.id[skin.i[t]]]++;
+  const big = [...tris.keys()].filter(k => tris[k] > 24).sort((a, b) => tris[b] - tris[a]).slice(0, 7); if (big.length < 2) return [half];
+  const pts = []; big.forEach((g, k) => { const v = []; for (let i = 0; i < S.id.length; i++) if (S.id[i] === g) v.push(i); const st = Math.max(1, v.length / 160 | 0); for (let i = 0; i < v.length; i += st) pts.push([skin.p[v[i] * 3], skin.p[v[i] * 3 + 1], skin.p[v[i] * 3 + 2], k]); });
+  const owner = (x, y, z) => { let b = 0, bd = 1e9; for (const q of pts) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (d < bd) { bd = d; b = q[3]; } } return b; };
+  const out = big.map(() => new Map());
+  for (const [material, o] of half) {
+    if (!o.i.length) continue;
+    const I = o.skin ? S : islands(o), n = o.p.length / 3, own = new Int32Array(I.count).fill(-1);
+    if (o.skin) big.forEach((g, k) => { own[g] = k; });
+    const votes = new Map(), seen = new Int32Array(I.count), every = new Int32Array(I.count); for (let i = 0; i < n; i++) every[I.id[i]]++;
+    for (let i = 0; i < n; i++) { const g = I.id[i]; if (own[g] >= 0) continue; const st = Math.max(1, every[g] / 5 | 0); if (seen[g]++ % st) continue; if (!votes.has(g)) votes.set(g, new Int32Array(big.length)); votes.get(g)[owner(o.p[i * 3], o.p[i * 3 + 1], o.p[i * 3 + 2])]++; }
+    for (const [g, v] of votes) own[g] = v.indexOf(Math.max(...v));
+    const map = new Int32Array(n).fill(-1);
+    for (let t = 0; t < o.i.length; t += 3) {
+      const k = own[I.id[o.i[t]]]; if (!out[k].has(material)) out[k].set(material, newPart(o.nm, o.skin)); const q = out[k].get(material);
+      for (let c = 0; c < 3; c++) { const v = o.i[t + c]; if (map[v] < 0) { map[v] = q.p.length / 3; q.p.push(o.p[v * 3], o.p[v * 3 + 1], o.p[v * 3 + 2]); q.n.push(o.n[v * 3], o.n[v * 3 + 1], o.n[v * 3 + 2]); q.u.push(o.u[v * 2], o.u[v * 2 + 1]); } q.i.push(map[v]); }
+    }
+  }
+  return out;
+}
 function sliceApe(root, pWorld, nWorld, baseVel, cuts = 0) {
   if (!CUT.guide) return false;
   root.updateMatrixWorld(true);
@@ -2385,7 +2645,7 @@ function sliceApe(root, pWorld, nWorld, baseVel, cuts = 0) {
     const baked = bakeMesh(o), segs = [];
     if (!cuts && /^Organ_(?!SpinalCord|OpticNerves|BrainCore|Tongue|Windpipe)/.test(layer || '')) {
       sliceBaked(baked, n, d, null, segs);
-      if (segs.length && Math.random() < 0.45) { loose.push({ baked, material: o.material }); if (layer === 'Organ_Brain') brainOut = true; continue; } // this one drops out whole
+      if (segs.length && Math.random() < 0.45) { loose.push({ baked, material: o.material, layer }); if (layer === 'Organ_Brain') brainOut = true; continue; } // this one drops out whole
       segs.length = 0;
     }
     const hide = info && info.hide_surface;
@@ -2410,18 +2670,23 @@ function sliceApe(root, pWorld, nWorld, baseVel, cuts = 0) {
     }
   }
   const capWorld = rim.length ? avg(rim) : pWorld.clone();
-  for (let s = 0; s < 2; s++) {
+  const allRim = rim;
+  for (let s = 0; s < 2; s++) for (const [bi, part] of looseParts(parts[s]).entries()) {
     let c = new V(), cn = 0;
-    for (const o of parts[s].values()) if (o.skin) for (let i = 0; i < o.p.length; i += 30) { c.x += o.p[i]; c.y += o.p[i + 1]; c.z += o.p[i + 2]; cn++; }
+    // the edge of the cut that belongs to this part
+    const mine = [], sk = [...part.values()].find(o => o.skin); if (sk) for (let i = 0; i < sk.p.length; i += 3) if (Math.abs(n.x * sk.p[i] + n.y * sk.p[i + 1] + n.z * sk.p[i + 2] - d) < 2e-4) mine.push(new V(sk.p[i], sk.p[i + 1], sk.p[i + 2]));
+    const rim = mine.length > 3 ? mine : allRim, capWorld = mine.length > 3 ? avg(mine) : avg(allRim);
+    for (const o of part.values()) if (o.skin) for (let i = 0; i < o.p.length; i += 30) { c.x += o.p[i]; c.y += o.p[i + 1]; c.z += o.p[i + 2]; cn++; }
     c.divideScalar(Math.max(1, cn));
     const group = new THREE.Group(), verts = []; group.position.copy(c); let radius = 0;
-    for (const [material, o] of parts[s]) {
+    for (const [material, o] of part) {
       if (!o.i.length) continue;
       const pos = new Float32Array(o.p); for (let i = 0; i < pos.length; i += 3) { pos[i] -= c.x; pos[i + 1] -= c.y; pos[i + 2] -= c.z; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(o.n), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(o.u), 2));
       geo.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(o.i) : new Uint16Array(o.i), 1));
       const m = new THREE.Mesh(geo, material); m.name = o.nm; group.add(m);
+      if (o.skin && rim.length) { m.material = soakable(material); const r0 = Math.random() * rim.length; for (let i = 0; i < SOAK; i++) soakAt(m.material, rim[Math.floor(r0 + i * rim.length / SOAK) % rim.length].clone().sub(c), 0.03 + Math.random() * 0.05, s === (n.y > 0 ? 0 : 1) ? 0.08 + Math.random() * 0.3 : 0.02); }
       if (o.skin) {
         const back = new THREE.Mesh(geo, gutsBack); back.name = 'back'; group.add(back); // the inside of the skin
         const step = Math.max(1, Math.floor(pos.length / 3 / 250)) * 3;
@@ -2430,16 +2695,19 @@ function sliceApe(root, pWorld, nWorld, baseVel, cuts = 0) {
     }
     scene.add(group);
     const piece = { mesh: group, polys: null, verts, radius, capC: capWorld.clone().sub(c), outerMat: null,
-      vel: baseVel.clone().addScaledVector(n, s === 0 ? -1.5 : 1.5).add(new V(0, 1.2, 0)),
-      ang: new V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(3),
-      age: 0, cd: 999, landed: false, ape: true, cuts };
+      vel: baseVel.clone().addScaledVector(n, s === 0 ? -1.5 : 1.5).add(bi ? new V((c.x - pWorld.x) * 2.2, 0.6, (c.z - pWorld.z) * 2.2) : new V(0, 1.2, 0)),
+      ang: new V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(bi ? 8 : 3),
+      capN: n.clone().multiplyScalar(s === 0 ? 1 : -1), age: 0, cd: 999, landed: false, ape: true, cuts };
     pieces.push(piece); apePieces.push(piece);
   }
-  while (apePieces.length > MAX_APE_PIECES) removePiece(apePieces[0]);
+  while (apePieces.length > MAX_APE_PIECES) removePiece(apePieces.find(p => !p.held) || apePieces[0]);
   if (!cuts) dropLamp(root, baseVel);
-  for (const { baked, material } of loose) spillOrgan(baked, material, n, baseVel);
+  for (const { baked, material, layer } of loose) spillOrgan(baked, material, n, baseVel, layer);
   for (let i = 0; i < 7 + Math.random() * 6; i++) fleshChunk(capWorld, n, baseVel);
-  spawnBlood(pWorld, n, 140);
+  { // throw it the way the blade was moving (flat along the cut)
+    const fl = (MONSTER_MODE && swingDir.lengthSq() > 0.5 ? swingDir.clone() : new V(rnd(), 0.2, rnd())); fl.addScaledVector(n, -fl.dot(n)); if (fl.lengthSq() < 0.01) fl.copy(u);
+    bloodBurst(capWorld, n, fl.normalize(), bots.find(b => b.ape && b.ape.root === root));
+  }
   splat(pWorld.x, floorHeight(pWorld.x, pWorld.z, pWorld.y, 0), pWorld.z, 2.2);
   cutSound();
   return true;
@@ -2502,13 +2770,15 @@ function updateSplashes(dt) {
 let feetWet = false;
 
 // ================= CHAINSAW =================
+let sawBar = null;
 const saw = new THREE.Group();
 {
   const engine = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.17, 0.28), mat(0xd35400));
   engine.position.set(0, 0, 0.02); saw.add(engine);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), mat(0x222222));
   handle.position.set(0, 0.13, -0.02); saw.add(handle);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.75), mat(0xb0b0b0));
+  sawBar = new THREE.MeshLambertMaterial({ color: 0xb0b0b0 });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.75), sawBar);
   bar.position.set(0, 0, -0.5); saw.add(bar);
   const chain = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.1, 0.78), mat(0x2a2a2a));
   chain.position.set(0, 0, -0.5); saw.add(chain);
@@ -2773,7 +3043,7 @@ class Bot {
     this.vel.set(0, 0, 0); this.alive = true; this.freeze = 0;
     if (this.details) this.details.forEach(d => this.g.remove(d));
     this.details = this.makeDetails(); this.details.forEach(d => this.g.add(d));
-    this.g.visible = true;
+    this.g.visible = true; if (this.ape) cleanSoak(firstMesh(this.ape.root.getObjectByName('Ape_Body'))?.material);
   }
   center() { return new V(this.pos.x, this.pos.y + this.H / 2, this.pos.z); }
   matrix() { return new THREE.Matrix4().compose(this.pos, this.g.quaternion, new V(1, 1, 1)); }
@@ -2946,6 +3216,7 @@ class Bot {
       this.ape.mixer.update(dt);
       setApeLamp(this.ape, TEST_MODE ? this.idx % 6 !== 5 || Math.floor((this.testT || 0) / 1.5) % 2 === 0 : MONSTER_MODE ? !this.hiding && !this.alert : true); // apes switch their light off to hide
     } else this.body.position.y = this.H / 2 + Math.abs(Math.sin(this.phase)) * Math.min(1, hs / 3) * 0.1;
+    if (hs > 0.4 && Math.random() < 0.5) stirBlood(this.pos, this.vel);
     if (this.butcher) this.updateSaw(dt);
     if (waterRects.length && hs > 1.5 && this.pos.y < WATER_Y && inWater(this.pos.x, this.pos.z) && Math.random() < dt * 3) {
       const d = this.pos.distanceTo(headWorld());
@@ -3046,6 +3317,7 @@ function butcherHit(b) {
 let butcherNear = 99, playerHidden = false;
 const lastSeen = new V();
 function checkMonsters(dt) {
+  updateGrabs(dt);
   const head = headWorld(), body = bodyPoint(head);
   aliveT += dt;
   nearest = 99; butcherNear = 99;
@@ -3078,7 +3350,7 @@ function resetGame() {
   yaw = 0; pitch = 0;
   aliveT = 0; monkesLost = 0; deaths = 0;
   [...pieces].forEach(removePiece);
-  splats.forEach(s => s.visible = false);
+  clearBlood();
   bots.forEach(b => b.spawn());
   bots.filter(b => b.monster).forEach(b => b.freeze = 3);
   flash('Survive. Listen for the chainsaw...');
@@ -3261,6 +3533,52 @@ function banner(text, color = '#ffffff', secs = 2, sub = '') {
 const blind = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
 blind.renderOrder = 8; blind.visible = false; camera.add(blind);
 
+// ---- pick things up: arms, heads, halves, organs, dropped headlamps ----
+const deskHand = { held: null };
+function nearestPiece(at, reach) {
+  let best = null, bd = reach; const q = new V();
+  for (const p of pieces) {
+    if (p.held || p.noGrab || !p.verts?.length || p.mesh.position.distanceTo(at) > p.radius + reach) continue;
+    const st = Math.max(1, p.verts.length / 200 | 0);
+    for (let i = 0; i < p.verts.length; i += st) { const d = q.copy(p.verts[i]).applyQuaternion(p.mesh.quaternion).add(p.mesh.position).distanceTo(at); if (d < bd) { bd = d; best = p; } }
+  }
+  return best;
+}
+function grabPiece(h, p, pos, quat) {
+  h.held = p; p.held = h; const inv = quat.clone().invert();
+  h.offP = p.mesh.position.clone().sub(pos).applyQuaternion(inv); h.offQ = inv.multiply(p.mesh.quaternion); h.track = [];
+  if (p.age < 14 && p.capN) h.blood = 1; if (h.source) pulse(h, 0.7, 60);
+  beep(120, 0.1, 'sine', 0.2, -60);
+}
+function carryPiece(h, pos, quat, dt) {
+  const p = h.held; if (!p) return;
+  p.mesh.quaternion.copy(quat).multiply(h.offQ); p.mesh.position.copy(h.offP).applyQuaternion(quat).add(pos);
+  h.track.push([p.mesh.position.clone(), dt]); if (h.track.length > 6) h.track.shift();
+}
+function dropPiece(h, throwV) {
+  const p = h.held; if (!p) return; h.held = null; p.held = null; p.landed = false; p.age = Math.min(p.age, 12); // it stays around a while after you let go
+  const T = h.track, t = T.slice(1).reduce((a, x) => a + x[1], 0);
+  p.vel.copy(throwV || (t > 0 ? T[T.length - 1][0].clone().sub(T[0][0]).divideScalar(t).multiplyScalar(1.15) : new V())); if (p.vel.length() > 11) p.vel.setLength(11);
+  p.ang.set(rnd(3), rnd(3), rnd(3)).multiplyScalar(Math.min(1, p.vel.length() / 3));
+}
+function updateGrabs(dt) {
+  if (renderer.xr.isPresenting) {
+    for (const h of hands) {
+      const g = h.source?.gamepad?.buttons[1], grip = !!(h.active && g && (g.pressed || g.value > 0.4)), quat = rig.quaternion.clone().multiply(h.grip.quaternion);
+      if (grip && !h.grabGrip && !h.held && sawHand !== h && pull.hand !== h) { const p = nearestPiece(h.pos, 0.22); if (p) grabPiece(h, p, h.pos, quat); }
+      if (!grip && h.held) dropPiece(h);
+      h.grabGrip = grip; carryPiece(h, h.pos, quat, dt);
+    }
+  } else {
+    const q = camera.getWorldQuaternion(new THREE.Quaternion()), look = new V(0, 0, -1).applyQuaternion(q), eye = headWorld(), at = new V(-0.32, -0.28, -0.75).applyQuaternion(q).add(eye);
+    if (keys.KeyE && !deskHand.was) {
+      if (deskHand.held) dropPiece(deskHand, look.clone().multiplyScalar(6).add(new V(0, 1.5, 0)));
+      else { let p = null; for (let d = 0.6; d < 2.6 && !p; d += 0.3) p = nearestPiece(eye.clone().addScaledVector(look, d), 0.3); if (p) { grabPiece(deskHand, p, at, q); deskHand.offP.set(0, 0, 0); } }
+    }
+    deskHand.was = !!keys.KeyE; carryPiece(deskHand, at, q, dt);
+  }
+}
+
 // ---- the chainsaw in your hand ----
 let sawHand = null, deskSwing = 0, deskKind = 0, mouseHeld = false;
 function holdSaw(vr) {
@@ -3276,7 +3594,7 @@ function updateHeldSaw(dt) {
     revving = false;
     for (const h of hands) {
       const g = h.source?.gamepad?.buttons[1], grip = !!(h.active && g && (g.pressed || g.value > 0.4));
-      if (grip && !h.sawGrip && !sawHand && pull.hand !== h && toWorld(h.grip.position).distanceTo(pull.bob) > 0.12) { sawHand = h; haveTip = false; lastBlade = null; pulse(h, 0.6, 50); beep(210, 0.06, 'square', 0.08); }
+      if (grip && !h.sawGrip && !sawHand && !h.held && pull.hand !== h && toWorld(h.grip.position).distanceTo(pull.bob) > 0.12) { sawHand = h; haveTip = false; lastBlade = null; pulse(h, 0.6, 50); beep(210, 0.06, 'square', 0.08); }
       if (sawHand === h && !grip) { sawHand = null; haveTip = false; lastBlade = null; }
       h.sawGrip = grip;
     }
@@ -3318,6 +3636,7 @@ function sawCuts() {
     return;
   }
   for (const p of apePieces) { // keep cutting the pieces
+    if (p.held === sawHand && sawHand) continue;
     if (p.age < 0.45 || p.radius < 0.22 || p.cuts > 2) continue;
     const pos = p.mesh.position, hit = pts.find(q => q.distanceTo(pos) < p.radius * 0.65); if (!hit) continue;
     p.age = Math.max(p.age, 0.1); hit.lerp(pos, 0.5);
@@ -3334,7 +3653,7 @@ function startMonsterRound() {
   rig.position.set(ux(s[0]) - (renderer.xr.isPresenting ? camera.position.x : 0), 0, uz(s[1]) - (renderer.xr.isPresenting ? camera.position.z : 0));
   hands.forEach(h => h.touching = false);
   lastPlayerCell = ''; fieldT = 0; updateFields(1);
-  [...pieces].forEach(removePiece); splats.forEach(x => x.visible = false);
+  [...pieces].forEach(removePiece); clearBlood();
   const apes = bots.filter(b => !b.monster);
   bots.filter(b => b.monster).forEach(b => { b.alive = false; b.respawnT = Infinity; b.g.visible = false; });
   apes.forEach((b, i) => { // everyone starts where players spawn on the map plan
@@ -3354,7 +3673,7 @@ function endMonsterRound() {
   beep(won ? 130 : 300, 1.2, 'sawtooth', 0.2, won ? -80 : 200);
 }
 function updateMonsterMode(dt) {
-  updateHeldSaw(dt); sawCuts();
+  updateGrabs(dt); updateHeldSaw(dt); sawCuts();
   aliveT += dt; playerHidden = false;
   if (MM.state === 'head') {
     const was = Math.ceil(MM.t); MM.t -= dt; const n = Math.ceil(MM.t);
@@ -3437,6 +3756,108 @@ function placePanel() {
   panel.lookAt(headWorld());
 }
 
+// ================= BUG CAMERA =================
+// X on the left controller (or V on a computer): off -> camera -> camera + hitboxes -> off. Left stick moves the camera around you.
+const BUG = { mode: 0, orbit: 2.6, dist: 2.7, up: 0.35, t: 0, body: null, rest: null, fps: 72, wasX: false, info: 0, boxAt: new V(1e9, 0, 0) };
+const bugCam = new THREE.PerspectiveCamera(62, 4 / 3, 0.05, 80); bugCam.layers.enable(OWN_HEAD_LAYER); scene.add(bugCam);
+const bugRT = new THREE.WebGLRenderTarget(640, 480, { samples: 2 }); bugRT.texture.colorSpace = THREE.SRGBColorSpace;
+const bugScreen = new THREE.Group(); bugScreen.visible = false; scene.add(bugScreen);
+{
+  const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.63), new THREE.MeshBasicMaterial({ color: 0x101010, fog: false })); frame.position.set(0, -0.04, -0.004);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.67, 0.5025), new THREE.MeshBasicMaterial({ map: bugRT.texture, fog: false, toneMapped: false }));
+  bugScreen.add(frame, pic);
+}
+const bugTextC = document.createElement('canvas'); bugTextC.width = 768; bugTextC.height = 96; const bugTex = new THREE.CanvasTexture(bugTextC);
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(0.67, 0.084), new THREE.MeshBasicMaterial({ map: bugTex, fog: false })); m.position.set(0, -0.3, 0); bugScreen.add(m); }
+const bugDiv = document.createElement('div'); bugDiv.style.cssText = 'position:fixed;left:12px;bottom:12px;color:#8f8;font:600 15px monospace;text-shadow:0 1px 3px #000;pointer-events:none;display:none;white-space:pre'; document.body.appendChild(bugDiv);
+// hand markers: green = holding a surface, red = free
+const bugDots = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(HR * 1.15, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3030, wireframe: true, fog: false })); m.layers.set(OWN_HEAD_LAYER); m.visible = false; scene.add(m); return m; });
+const bugBoxes = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x40ff80, transparent: true, opacity: 0.5, depthTest: false, fog: false })); bugBoxes.layers.set(OWN_HEAD_LAYER); bugBoxes.frustumCulled = false; bugBoxes.visible = false; scene.add(bugBoxes);
+headlamp.g.traverse(o => { if (o.isMesh) o.layers.set(5); }); // the ape body wears the real lamp
+
+function bugToggle() {
+  BUG.mode = (BUG.mode + 1) % 3; beep(500 + BUG.mode * 200, 0.06, 'square', 0.08); BUG.boxAt.set(1e9, 0, 0);
+  if (BUG.mode && !BUG.body && APE.ready) { // your own ape, only the camera can see it
+    const a = BUG.body = makeApe(0); a.root.traverse(o => { if (o.isMesh) o.layers.set(OWN_HEAD_LAYER); }); a.actions.Idle.stop(); a.cur = null;
+    a.root.position.set(0, 0, 0); a.root.rotation.set(0, 0, 0); a.root.updateMatrixWorld(true);
+    const R = BUG.rest = {}; for (const n of ['Head', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightUpperArm', 'RightLowerArm', 'RightHand']) { const b = a.root.getObjectByName(n); R[n] = { b, p: b.getWorldPosition(new V()), q: b.getWorldQuaternion(new THREE.Quaternion()), lp: b.position.clone() }; }
+    scene.add(a.root);
+  }
+  if (BUG.body) BUG.body.root.visible = BUG.mode > 0;
+  bugScreen.visible = BUG.mode > 0 && renderer.xr.isPresenting; bugDiv.style.display = BUG.mode && !renderer.xr.isPresenting ? 'block' : 'none';
+  bugBoxes.visible = BUG.mode === 2; bugDots.forEach(d => d.visible = false);
+}
+addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && playing) bugToggle(); });
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+function setWorldQ(b, q) { b.parent.getWorldQuaternion(_q1).invert(); b.quaternion.copy(_q1.multiply(q)); b.updateMatrixWorld(true); }
+function poseBody() { // head follows the headset, arms reach for your hands
+  const a = BUG.body, R = BUG.rest; if (!a) return;
+  const head = headWorld(), camQ = camera.getWorldQuaternion(new THREE.Quaternion()), look = new V(0, 0, -1).applyQuaternion(camQ);
+  if (Math.hypot(look.x, look.z) > 0.15) BUG.yaw = Math.atan2(look.x, look.z);
+  const bodyQ = new THREE.Quaternion().setFromAxisAngle(UP, BUG.yaw || 0);
+  a.root.quaternion.copy(bodyQ);
+  if (!renderer.xr.isPresenting) { // computer: no hands to follow, so play the normal animations
+    const sp = Math.hypot(vel.x, vel.z); a.root.position.set(head.x, rig.position.y, head.z); playAnim(a, sp > 3 ? 'Run' : sp > 0.5 ? 'Walk' : 'Idle'); a.mixer.update(BUG.dt); return;
+  }
+  a.root.position.copy(head).sub(R.Head.p.clone().applyQuaternion(bodyQ)).addScaledVector(UP, -0.06); a.root.updateMatrixWorld(true);
+  setWorldQ(R.Head.b, camQ.clone().multiply(_q2.setFromAxisAngle(UP, Math.PI)).multiply(R.Head.q));
+  for (const side of ['Left', 'Right']) {
+    const h = hands.find(x => x.handed === side.toLowerCase() && x.active), U = R[side + 'UpperArm'], L = R[side + 'LowerArm'], H = R[side + 'Hand']; if (!h) continue;
+    const S = U.b.getWorldPosition(new V()), T = h.pos.clone(), dir = T.clone().sub(S); let d = dir.length(); dir.normalize();
+    const l1 = L.p.distanceTo(U.p), l2 = H.p.distanceTo(L.p), k = clamp(d / ((l1 + l2) * 0.985), 1, 1.6), A = l1 * k, B = l2 * k; // stretch if you reach past the ape's arms
+    L.b.position.copy(L.lp).multiplyScalar(k); H.b.position.copy(H.lp).multiplyScalar(k);
+    d = clamp(d, Math.abs(A - B) + 0.01, A + B - 0.001);
+    const x = (A * A - B * B + d * d) / (2 * d), y = Math.sqrt(Math.max(0, A * A - x * x));
+    const pole = new V(side === 'Left' ? 1 : -1, -0.45, -0.55).applyQuaternion(bodyQ); pole.addScaledVector(dir, -pole.dot(dir)).normalize(); // elbows out and a bit back
+    const E = S.clone().addScaledVector(dir, x).addScaledVector(pole, y);
+    const aim = (bone, from, to, want) => setWorldQ(bone.b, new THREE.Quaternion().setFromUnitVectors(to.p.clone().sub(from.p).normalize().applyQuaternion(bodyQ), want.normalize()).multiply(bodyQ).multiply(bone.q));
+    aim(U, U, L, E.clone().sub(S)); aim(L, L, H, T.clone().sub(E));
+  }
+}
+function camClear(a, b) { // stop the camera before it goes into a wall
+  const d = [b.x - a.x, b.y - a.y, b.z - a.z], o = [a.x, a.y, a.z]; let best = 1;
+  for (const x of boxes) {
+    if (x.max.y - x.min.y < 0.4) continue; const lo = [x.min.x, x.min.y, x.min.z], hi = [x.max.x, x.max.y, x.max.z]; let t0 = 0, t1 = 1;
+    for (let i = 0; i < 3 && t0 <= t1; i++) { if (Math.abs(d[i]) < 1e-9) { if (o[i] < lo[i] || o[i] > hi[i]) t0 = 2; continue; } let u = (lo[i] - o[i]) / d[i], v = (hi[i] - o[i]) / d[i]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); }
+    if (t0 <= t1 && t0 > 0 && t0 < best) best = t0;
+  }
+  return Math.max(0.15, best * 0.93);
+}
+function updateBugCam(dt) {
+  BUG.dt = dt; if (dt > 0) BUG.fps += (1 / dt - BUG.fps) * 0.05;
+  const vr = renderer.xr.isPresenting, lh = hands.find(h => h.handed === 'left'), gp = vr && lh?.source?.gamepad;
+  if (gp) { const x = !!gp.buttons[4]?.pressed; if (x && !BUG.wasX) bugToggle(); BUG.wasX = x;
+    if (BUG.mode && gp.axes.length >= 4) { if (Math.abs(gp.axes[2]) > 0.2) BUG.orbit += gp.axes[2] * dt * 2; if (Math.abs(gp.axes[3]) > 0.2) BUG.dist = clamp(BUG.dist + gp.axes[3] * dt * 2, 1.2, 5); } }
+  if (!BUG.mode) return;
+  poseBody();
+  const head = headWorld(), mid = head.clone().addScaledVector(UP, -0.25), want = new V();
+  if (vr) want.set(Math.sin(BUG.orbit), BUG.up, Math.cos(BUG.orbit)).multiplyScalar(BUG.dist).add(mid);
+  else want.set(Math.sin(yaw) * Math.cos(pitch), 0.25 - Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(BUG.dist).add(mid);
+  bugCam.position.copy(mid).lerp(want, camClear(mid, want)); bugCam.lookAt(mid);
+  hands.forEach((h, i) => { bugDots[i].visible = vr && h.active; bugDots[i].position.copy(h.pos); bugDots[i].material.color.set(h.touching ? 0x30ff60 : 0xff3030); });
+  if (BUG.mode === 2 && BUG.boxAt.distanceTo(head) > 0.6) { // hitboxes around you
+    BUG.boxAt.copy(head); const v = [], E = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (const b of boxes) { if (head.x < b.min.x - 5 || head.x > b.max.x + 5 || head.z < b.min.z - 5 || head.z > b.max.z + 5 || head.y < b.min.y - 4 || head.y > b.max.y + 4) continue; const c = i => [i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z]; for (const [p, q] of E) v.push(...c(p), ...c(q)); }
+    bugBoxes.geometry.dispose(); bugBoxes.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  }
+  BUG.info -= dt;
+  if (BUG.info <= 0) { BUG.info = 0.15; const t = i => { const h = hands.find(x => x.handed === i); return h?.active ? (h.touching ? 'HOLDING' : 'free') : '-'; };
+    const a = `speed ${vel.length().toFixed(1)} m/s   ${onFloor ? 'on floor' : 'in air'}${feetWet ? ' (wet)' : ''}   ${BUG.fps.toFixed(0)} fps`, b = vr ? `left: ${t('left')}   right: ${t('right')}   height ${rig.position.y.toFixed(1)} m` : `height ${rig.position.y.toFixed(1)} m   V = next view`;
+    if (vr) { const g = bugTextC.getContext('2d'); g.fillStyle = '#101010'; g.fillRect(0, 0, 768, 96); g.fillStyle = '#90ff90'; g.font = '600 34px monospace'; g.fillText(a, 10, 38); g.fillText(b, 10, 82, 750); bugTex.needsUpdate = true; } else bugDiv.textContent = a + '\n' + b; }
+  if (vr) { // the screen floats up and to your left, and follows you smoothly
+    const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = new V(0, 0, -1).applyQuaternion(q); f.y = 0; f.normalize(); const left = new V(f.z, 0, -f.x), at = head.clone().addScaledVector(f, 1.05).addScaledVector(left, 0.62).addScaledVector(UP, 0.08);
+    if (bugScreen.position.distanceTo(at) > 2.5) bugScreen.position.copy(at); else bugScreen.position.lerp(at, Math.min(1, dt * 7)); bugScreen.lookAt(head);
+    BUG.t -= dt; if (BUG.t <= 0) { BUG.t = 1 / 24; renderBugCam(bugRT); }
+  }
+}
+function renderBugCam(target) {
+  const off = [bugScreen, visor, blind, banMesh, deathSphere, stringMesh, bead, panel], was = off.map(o => o.visible); off.forEach(o => o.visible = false);
+  const xr = renderer.xr.enabled, old = renderer.getRenderTarget(); if (target) { renderer.xr.enabled = false; renderer.setRenderTarget(target); renderer.clear(); } else { bugCam.aspect = innerWidth / innerHeight; bugCam.updateProjectionMatrix(); }
+  renderer.render(scene, bugCam);
+  if (target) { renderer.setRenderTarget(old); renderer.xr.enabled = xr; }
+  off.forEach((o, i) => o.visible = was[i]);
+}
+
 // ================= START / LOOP =================
 let playing = false;
 const startEl = document.getElementById('start');
@@ -3460,8 +3881,8 @@ if (MONSTER_MODE) {
     A sonar ping shows them through the walls every 45 seconds. You don't fit in the holes, but revving your chainsaw next to one scares them out.`;
   if (TEST_MODE) document.querySelector('#start p').textContent = 'Practice on 6 test apes. No timer and no monsters. Cut them any way you like and they come back after 3 seconds.';
   const k = document.querySelectorAll('#start .keys');
-  k[0].textContent = 'Computer: WASD move · Shift run · Space jump · Left click = side slash · Right click = overhead chop · F light · R next round · Esc pause';
-  k[1].textContent = 'VR: push the ground to move · bottom grip = grab the chainsaw (either hand) · top trigger = run it, swing any way you want · let go = back on your hip · A = next round';
+  k[0].textContent = 'Computer: WASD move · Shift run · Space jump · Left click = side slash · Right click = overhead chop · E grab / throw · F light · V bug camera · R next round · Esc pause';
+  k[1].textContent = 'VR: push the ground to move · bottom grip = grab the chainsaw (either hand) · top trigger = run it, swing any way you want · let go = back on your hip · grip near an arm or organ = pick it up · X = bug camera · A = next round';
 }
 const vrBtn = document.getElementById('vrBtn'), vrNote = document.getElementById('vrnote');
 vrBtn.disabled = true;
@@ -3493,7 +3914,7 @@ vrBtn.onclick = async () => {
     session.addEventListener('end', () => {
       playing = false; startEl.style.display = 'flex';
       hands.forEach(h => { h.mesh.visible = false; h.touching = false; h.active = false; });
-      panel.visible = false; setSawSound(false, 0);
+      panel.visible = false; setSawSound(false, 0); bugScreen.visible = false; BUG.mode = 2; bugToggle();
     });
   } catch (e) { vrNote.textContent = 'Could not start VR: ' + e.message; }
 };
@@ -3521,7 +3942,7 @@ updateFields(1);
 bots.forEach(b => { b.spawn(); b.g.position.copy(b.pos); });
 
 // handle for screenshot tools (harmless in normal play)
-window.__game = { hands, rev: () => revving, sawWho: () => sawHand, MM, vis: () => updateMapVisibility(true), sliceApe, makeApe, updatePieces, updateHUD, headlamp, banMesh, blind,  saw, sonarPing, apePieces, holdSaw, updateHeldSaw, startMonsterRound, swing: k => { deskSwing = 1; deskKind = k; }, setKey: (k, v) => { keys[k] = v; }, look: (y, p) => { yaw = y; pitch = p; }, fields: () => fieldBig, cellOf, cellCenter, cellKind, sightBlocked, THREE, renderer, scene, camera, rig, ux, uz, bots, MAP, CEILC, TOP, flushStatic, butcher, pieces,
+window.__game = { BUG, bugToggle, updateBugCam, renderBugCam, bugCam, bugScreen, updateGrabs, looseParts, deskHand, pools, runs, splashOnApes, splashOnYou, splat, firstMesh, updateBlood, swingDir, bP, hands, rev: () => revving, sawWho: () => sawHand, MM, vis: () => updateMapVisibility(true), sliceApe, makeApe, updatePieces, updateHUD, headlamp, banMesh, blind,  saw, sonarPing, apePieces, holdSaw, updateHeldSaw, startMonsterRound, swing: k => { deskSwing = 1; deskKind = k; }, setKey: (k, v) => { keys[k] = v; }, look: (y, p) => { yaw = y; pitch = p; }, fields: () => fieldBig, cellOf, cellCenter, cellKind, sightBlocked, THREE, renderer, scene, camera, rig, ux, uz, bots, MAP, CEILC, TOP, flushStatic, butcher, pieces,
   resetGame, test: (dt) => { updateFields(dt); updatePlayer(dt); bots.forEach(b => b.update(dt)); if (MONSTER_MODE) updateMonsterMode(dt); else checkMonsters(dt); updatePieces(dt); updateBlood(dt); },
   stats: () => ({ deaths, monkesLost, aliveT, pieces: pieces.length }) };
 
@@ -3548,7 +3969,8 @@ renderer.setAnimationLoop(() => {
   updateBlood(dt);
   updateSplashes(dt);
   flowWater(dt);
-  renderer.render(scene, camera);
+  if (playing) updateBugCam(dt);
+  if (BUG.mode && playing && !renderer.xr.isPresenting) renderBugCam(null); else renderer.render(scene, camera);
 });
 </script>
 </body>

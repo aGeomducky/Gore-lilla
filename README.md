@@ -32,6 +32,8 @@ After you have opened a map once with Wi-Fi, bookmark the page. The game saves i
 | Hold the bottom grip button | Grab the chainsaw, with either hand |
 | Hold the top trigger while gripping | Run the chainsaw |
 | Let go of the grip | Put the chainsaw back on your hip |
+| Hold the bottom grip button near a body part | Pick it up. Let go to drop it or throw it |
+| X | Bug camera: see yourself from the outside. Press again for hitboxes, then off. Left stick moves it |
 | A | Start the next round, after a round ends |
 
 The chainsaw is only for Be the Monster and Test NPCs. It cuts at whatever angle you swing it.
@@ -45,6 +47,8 @@ The chainsaw is only for Be the Monster and Test NPCs. It cuts at whatever angle
 | Shift | Run |
 | Space | Jump |
 | C | Crouch, for vents and holes |
+| V | Bug camera: outside view, then hitboxes, then off |
+| E | Pick up a body part, then press again to throw it |
 | F | Headlamp on or off |
 | Left click | Chainsaw side slash |
 | Right click | Chainsaw overhead chop |
