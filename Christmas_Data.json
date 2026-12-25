@@ -1,0 +1,184 @@
+{
+"units": "metres, coordinates of The Base",
+"boxes": [
+{
+"n": "xmas_tree",
+"min": [
+5.7,
+0,
+27.1
+],
+"max": [
+6.6000000000000005,
+2.6,
+28.0
+],
+"tags": [
+"prop"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+5.193,
+0.0,
+26.493
+],
+"max": [
+5.707,
+0.4,
+27.007
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+4.682,
+0.0,
+27.054
+],
+"max": [
+5.358,
+0.24,
+27.646
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+5.829,
+0.0,
+26.329
+],
+"max": [
+6.271,
+0.34,
+26.771
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+6.482,
+0.0,
+26.488
+],
+"max": [
+7.018,
+0.3,
+26.912
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+6.96,
+0.0,
+27.01
+],
+"max": [
+7.44,
+0.52,
+27.49
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+5.094,
+0.0,
+27.839
+],
+"max": [
+5.506,
+0.3,
+28.361
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+5.332,
+0.407,
+26.612
+],
+"max": [
+5.668,
+0.577,
+26.948
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+5.447,
+0.0,
+26.059
+],
+"max": [
+5.793,
+0.13,
+26.381
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+},
+{
+"n": "present",
+"min": [
+6.761,
+0.0,
+28.098
+],
+"max": [
+7.199,
+0.26,
+28.602
+],
+"tags": [
+"prop",
+"climb"
+],
+"room": "Lobby"
+}
+]
+}
