@@ -1,29 +1,30 @@
 // Saves the whole game on the device the first time you open it with Wi-Fi,
 // so after that it starts with no internet. Change VERSION whenever you upload new files.
-const VERSION = 'gorelila-v13';
+const VERSION = 'gorelila-v24';
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const FILES = [
-  './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './Ape/Ape_Web.glb',
-  './Ape/Ape_Cut_Guide.json', './Ape/Ape_Headlamp.glb',
-  ...['Fat', 'Flesh', 'Blood', 'Bone', 'Brain', 'BrainWhite', 'Heart', 'Lung', 'Organ', 'Gut'].flatMap(c => [`./Ape/Cut/Cut_${c}.jpg`, `./Ape/Cut/Cut_${c}_Normal.jpg`]),
-  './Maps/TheSewers/TheSewers_Web.glb', './Maps/TheSewers/TheSewers_Lightmap_2048.jpg', './Maps/TheSewers/TheSewers_Data.json',
-  './Maps/TheBase/TheBase_Web.glb', './Maps/TheBase/TheBase_Lightmap_2048.jpg', './Maps/TheBase/TheBase_Data.json',
-  ...['OffWhite', 'Black', 'Gray', 'Red', 'Purple', 'Teal', 'Yellow', 'Blue'].map(c => `./Ape/Textures_1024/Ape_Body_${c}.jpg`),
-  ...[1, 2, 3, 4, 5, 6].map(i => `./Ape/Textures/Blood_Splat_${i}.png`),
+  './', './index.html',
+  './Ape_ColorMap.jpg', './Ape_Cut_Guide.json', './Ape_Guts.glb', './Ape_Headlamp.glb', './Ape_Web.glb', './Blood_Bag.glb', './Christmas.glb', 
+  './Christmas_Data.json', './Cut_Blood.jpg', './Cut_Blood_Normal.jpg', './Cut_Bone.jpg', './Cut_Bone_Normal.jpg', './Cut_Brain.jpg', 
+  './Cut_BrainWhite.jpg', './Cut_BrainWhite_Normal.jpg', './Cut_Brain_Normal.jpg', './Cut_Fat.jpg', './Cut_Fat_Normal.jpg', './Cut_Flesh.jpg', 
+  './Cut_Flesh_Normal.jpg', './Cut_Gut.jpg', './Cut_Gut_Normal.jpg', './Cut_Heart.jpg', './Cut_Heart_Normal.jpg', './Cut_Lung.jpg', 
+  './Cut_Lung_Normal.jpg', './Cut_Organ.jpg', './Cut_Organ_Normal.jpg', './Eyes_1.jpg', './Eyes_2.jpg', './Eyes_3.jpg', './Eyes_4.jpg', 
+  './Gore_Noise.png', './Lobby.glb', './Lobby_Computer.glb', './Lobby_Data.json', './Lobby_Lightmap.jpg', './Lobby_Screens.glb', './Monster_Blind_Web.glb', 
+  './Monster_Chainsaw_Web.glb', './Monster_Holograms.glb', './Monster_Rope_Scooper_Web.glb', './Monster_Rope_Web.glb', './Monster_Scooper_Web.glb', 
+  './Monster_Smasher_Web.glb', './Pickaxe.glb', './Rope.glb', './TheBase_Data.json', './TheBase_Lightmap.jpg', './TheBase_Web.glb', 
+  './TheSewers_Data.json', './TheSewers_Lightmap.jpg', './TheSewers_Web.glb', './Tube_Babies.glb', './color_codes.json', './holograms.js', 
+  './icon-192.png', './icon-512.png', './keyboard.json', './level_screens.js', './lobby_computer.js', './lobby_screen.js', './look.js', 
+  './manifest.webmanifest', './screens_three.js', './shop.js', './sounds.json', './sounds.pack', './vote_screen.js', 
   THREE_CDN + 'build/three.module.js',
   THREE_CDN + 'examples/jsm/utils/BufferGeometryUtils.js',
   THREE_CDN + 'examples/jsm/utils/SkeletonUtils.js',
   THREE_CDN + 'examples/jsm/loaders/GLTFLoader.js',
   THREE_CDN + 'examples/jsm/environments/RoomEnvironment.js',
+  THREE_CDN + 'examples/jsm/libs/meshopt_decoder.module.js',
+  'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',
 ];
-// the same files, in case they were uploaded into other folders
-for (const f of [...FILES]) {
-  if (f.startsWith('./Ape/')) FILES.push(f.replace('./', './GORE-LILA part 1 - game and apes/'));
-  if (f.startsWith('./Maps/')) FILES.push(f.replace('./Maps/', './Maps 2/'));
-}
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'no-cache' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
