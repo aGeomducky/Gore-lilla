@@ -1,0 +1,321 @@
+{
+ "what": "How to draw the cut faces when the ape is cut. Textures are in Textures/ (each has a _Normal map). They tile.",
+ "tile_size_m": 0.32,
+ "roughness": 0.6,
+ "draw_order": [
+  "Inside_Muscle",
+  "Inside_Meat",
+  "Inside_Blood",
+  "Bone_Spine",
+  "Bone_Pelvis",
+  "Bone_Ribcage",
+  "Bone_Shoulder_L",
+  "Bone_Shoulder_R",
+  "Bone_Arm_L",
+  "Bone_Arm_R",
+  "Bone_Hand_L",
+  "Bone_Hand_R",
+  "Bone_Skull",
+  "Bone_Jaw",
+  "Organ_Brain",
+  "Organ_BrainCore",
+  "Organ_Heart",
+  "Organ_Lungs",
+  "Organ_Liver",
+  "Organ_Stomach",
+  "Organ_Spleen",
+  "Organ_Pancreas",
+  "Organ_Kidneys",
+  "Organ_SmallIntestine",
+  "Organ_LargeIntestine",
+  "Organ_Bladder",
+  "Organ_SpinalCord",
+  "Organ_Tongue",
+  "Organ_Windpipe",
+  "Organ_OpticNerves",
+  "Organ_InnerEar",
+  "Ape_Eyes",
+  "Ape_EyeCores"
+ ],
+ "layers": {
+  "Ape_Body": {
+   "fill": false,
+   "note": "skin: cut it but do not fill; draw it double-sided while cut so its inside shows"
+  },
+  "Ape_Eyes": {
+   "texture": null,
+   "tint": [
+    0.75,
+    0.72,
+    0.68
+   ]
+  },
+  "Ape_EyeCores": {
+   "texture": null,
+   "tint": [
+    0.1,
+    0.02,
+    0.03
+   ]
+  },
+  "Inside_Muscle": {
+   "texture": "Cut_Fat.jpg",
+   "tint": [
+    0.96,
+    0.86,
+    0.84
+   ],
+   "note": "the thin rim of fat under the skin"
+  },
+  "Bone_Spine": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Pelvis": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Ribcage": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Shoulder_L": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Shoulder_R": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Arm_L": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Arm_R": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Hand_L": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Hand_R": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Skull": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Bone_Jaw": {
+   "texture": "Cut_Bone.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_Brain": {
+   "texture": "Cut_Brain.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_Heart": {
+   "texture": "Cut_Heart.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_Lungs": {
+   "texture": "Cut_Lung.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_Liver": {
+   "texture": "Cut_Organ.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_Stomach": {
+   "texture": "Cut_Gut.jpg",
+   "tint": [
+    1,
+    0.92,
+    0.9
+   ]
+  },
+  "Organ_Spleen": {
+   "texture": "Cut_Organ.jpg",
+   "tint": [
+    0.95,
+    0.75,
+    1.0
+   ]
+  },
+  "Organ_Pancreas": {
+   "texture": "Cut_Fat.jpg",
+   "tint": [
+    1.0,
+    0.86,
+    0.8
+   ]
+  },
+  "Organ_Kidneys": {
+   "texture": "Cut_Organ.jpg",
+   "tint": [
+    1.25,
+    1.0,
+    0.9
+   ]
+  },
+  "Organ_SmallIntestine": {
+   "texture": "Cut_Gut.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_LargeIntestine": {
+   "texture": "Cut_Gut.jpg",
+   "tint": [
+    0.95,
+    0.9,
+    0.88
+   ]
+  },
+  "Organ_Bladder": {
+   "texture": "Cut_Gut.jpg",
+   "tint": [
+    1,
+    1,
+    0.9
+   ]
+  },
+  "Organ_SpinalCord": {
+   "texture": "Cut_BrainWhite.jpg",
+   "tint": [
+    1,
+    1,
+    0.95
+   ]
+  },
+  "Organ_Tongue": {
+   "texture": "Cut_Flesh.jpg",
+   "tint": [
+    1.0,
+    0.8,
+    0.85
+   ]
+  },
+  "Organ_Windpipe": {
+   "texture": "Cut_Gut.jpg",
+   "tint": [
+    1.05,
+    1.05,
+    1.0
+   ]
+  },
+  "Organ_OpticNerves": {
+   "texture": "Cut_BrainWhite.jpg",
+   "tint": [
+    1,
+    1,
+    0.95
+   ]
+  },
+  "Inside_Blood": {
+   "texture": "Cut_Blood.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Organ_BrainCore": {
+   "texture": "Cut_BrainWhite.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "hide_surface": true
+  },
+  "Inside_Meat": {
+   "texture": "Cut_Flesh.jpg",
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "hide_surface": true,
+   "note": "only its cut face is drawn; never draw its surface"
+  },
+  "Organ_InnerEar": {
+   "texture": "Cut_BrainWhite.jpg",
+   "tint": [
+    1,
+    1,
+    0.95
+   ]
+  }
+ },
+ "how": [
+  "Cut every layer with the same plane.",
+  "Fill the cut face of a layer only where the plane is inside that layer's solid; hollows (surfaces that face inwards) count as empty.",
+  "Do not fill Ape_Body (the skin); draw it double-sided while it is cut.",
+  "All fills lie in one plane: draw them in draw_order and let later ones win (e.g. push each 0.1 mm further towards the viewer).",
+  "Map the texture flat on the cut plane, one tile = tile_size_m metres, multiply by tint."
+ ]
+}

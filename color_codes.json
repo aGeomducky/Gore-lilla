@@ -1,0 +1,907 @@
+{
+ "how": "each digit 0-9 is red, green, blue: value = digit / 9 (screen colour, sRGB)",
+ "color_map": "Ape_ColorMap_1024.jpg",
+ "scale": 1.6,
+ "combos": [
+  {
+   "name": "Midnight",
+   "group": "Natural",
+   "fur": "111",
+   "skin": "433"
+  },
+  {
+   "name": "Charcoal",
+   "group": "Natural",
+   "fur": "222",
+   "skin": "543"
+  },
+  {
+   "name": "Silverback",
+   "group": "Natural",
+   "fur": "444",
+   "skin": "655"
+  },
+  {
+   "name": "Ash Gray",
+   "group": "Natural",
+   "fur": "555",
+   "skin": "766"
+  },
+  {
+   "name": "Dust",
+   "group": "Natural",
+   "fur": "665",
+   "skin": "876"
+  },
+  {
+   "name": "Chocolate",
+   "group": "Natural",
+   "fur": "321",
+   "skin": "543"
+  },
+  {
+   "name": "Chestnut",
+   "group": "Natural",
+   "fur": "421",
+   "skin": "643"
+  },
+  {
+   "name": "Walnut",
+   "group": "Natural",
+   "fur": "432",
+   "skin": "654"
+  },
+  {
+   "name": "Caramel",
+   "group": "Natural",
+   "fur": "642",
+   "skin": "864"
+  },
+  {
+   "name": "Honey",
+   "group": "Natural",
+   "fur": "753",
+   "skin": "875"
+  },
+  {
+   "name": "Sandy",
+   "group": "Natural",
+   "fur": "875",
+   "skin": "986"
+  },
+  {
+   "name": "Cream",
+   "group": "Natural",
+   "fur": "987",
+   "skin": "876"
+  },
+  {
+   "name": "Snow",
+   "group": "Natural",
+   "fur": "999",
+   "skin": "977"
+  },
+  {
+   "name": "Rust",
+   "group": "Natural",
+   "fur": "520",
+   "skin": "754"
+  },
+  {
+   "name": "Fox",
+   "group": "Natural",
+   "fur": "731",
+   "skin": "986"
+  },
+  {
+   "name": "Lion",
+   "group": "Natural",
+   "fur": "851",
+   "skin": "875"
+  },
+  {
+   "name": "Clay",
+   "group": "Natural",
+   "fur": "643",
+   "skin": "432"
+  },
+  {
+   "name": "Mole",
+   "group": "Natural",
+   "fur": "332",
+   "skin": "654"
+  },
+  {
+   "name": "Bone",
+   "group": "Natural",
+   "fur": "886",
+   "skin": "665"
+  },
+  {
+   "name": "Mud",
+   "group": "Natural",
+   "fur": "210",
+   "skin": "432"
+  },
+  {
+   "name": "Fire Truck",
+   "group": "Bright",
+   "fur": "900",
+   "skin": "966"
+  },
+  {
+   "name": "Tangerine",
+   "group": "Bright",
+   "fur": "940",
+   "skin": "975"
+  },
+  {
+   "name": "Traffic Cone",
+   "group": "Bright",
+   "fur": "960",
+   "skin": "985"
+  },
+  {
+   "name": "Sunflower",
+   "group": "Bright",
+   "fur": "980",
+   "skin": "986"
+  },
+  {
+   "name": "Lemon",
+   "group": "Bright",
+   "fur": "990",
+   "skin": "997"
+  },
+  {
+   "name": "Lime",
+   "group": "Bright",
+   "fur": "690",
+   "skin": "897"
+  },
+  {
+   "name": "Slime",
+   "group": "Bright",
+   "fur": "390",
+   "skin": "796"
+  },
+  {
+   "name": "Emerald",
+   "group": "Bright",
+   "fur": "060",
+   "skin": "797"
+  },
+  {
+   "name": "Mint",
+   "group": "Bright",
+   "fur": "797",
+   "skin": "898"
+  },
+  {
+   "name": "Aqua",
+   "group": "Bright",
+   "fur": "099",
+   "skin": "799"
+  },
+  {
+   "name": "Sky",
+   "group": "Bright",
+   "fur": "379",
+   "skin": "789"
+  },
+  {
+   "name": "Ocean",
+   "group": "Bright",
+   "fur": "048",
+   "skin": "679"
+  },
+  {
+   "name": "Royal Blue",
+   "group": "Bright",
+   "fur": "029",
+   "skin": "689"
+  },
+  {
+   "name": "Indigo",
+   "group": "Bright",
+   "fur": "306",
+   "skin": "768"
+  },
+  {
+   "name": "Grape",
+   "group": "Bright",
+   "fur": "508",
+   "skin": "879"
+  },
+  {
+   "name": "Violet",
+   "group": "Bright",
+   "fur": "739",
+   "skin": "989"
+  },
+  {
+   "name": "Bubblegum",
+   "group": "Bright",
+   "fur": "947",
+   "skin": "988"
+  },
+  {
+   "name": "Hot Pink",
+   "group": "Bright",
+   "fur": "904",
+   "skin": "978"
+  },
+  {
+   "name": "Magenta",
+   "group": "Bright",
+   "fur": "909",
+   "skin": "989"
+  },
+  {
+   "name": "Cherry",
+   "group": "Bright",
+   "fur": "803",
+   "skin": "967"
+  },
+  {
+   "name": "Baby Blue",
+   "group": "Pastel",
+   "fur": "789",
+   "skin": "988"
+  },
+  {
+   "name": "Lavender",
+   "group": "Pastel",
+   "fur": "879",
+   "skin": "989"
+  },
+  {
+   "name": "Peach",
+   "group": "Pastel",
+   "fur": "975",
+   "skin": "987"
+  },
+  {
+   "name": "Rose",
+   "group": "Pastel",
+   "fur": "978",
+   "skin": "966"
+  },
+  {
+   "name": "Pistachio",
+   "group": "Pastel",
+   "fur": "896",
+   "skin": "987"
+  },
+  {
+   "name": "Butter",
+   "group": "Pastel",
+   "fur": "996",
+   "skin": "986"
+  },
+  {
+   "name": "Seafoam",
+   "group": "Pastel",
+   "fur": "698",
+   "skin": "899"
+  },
+  {
+   "name": "Lilac",
+   "group": "Pastel",
+   "fur": "868",
+   "skin": "998"
+  },
+  {
+   "name": "Coral",
+   "group": "Pastel",
+   "fur": "966",
+   "skin": "986"
+  },
+  {
+   "name": "Powder",
+   "group": "Pastel",
+   "fur": "899",
+   "skin": "977"
+  },
+  {
+   "name": "Cotton Candy",
+   "group": "Pastel",
+   "fur": "968",
+   "skin": "799"
+  },
+  {
+   "name": "Sherbet",
+   "group": "Pastel",
+   "fur": "985",
+   "skin": "978"
+  },
+  {
+   "name": "Icy Mint",
+   "group": "Pastel",
+   "fur": "899",
+   "skin": "798"
+  },
+  {
+   "name": "Dusty Pink",
+   "group": "Pastel",
+   "fur": "867",
+   "skin": "976"
+  },
+  {
+   "name": "Pale Moon",
+   "group": "Pastel",
+   "fur": "998",
+   "skin": "887"
+  },
+  {
+   "name": "Fresh Blood",
+   "group": "Horror",
+   "fur": "600",
+   "skin": "421"
+  },
+  {
+   "name": "Dried Blood",
+   "group": "Horror",
+   "fur": "300",
+   "skin": "543"
+  },
+  {
+   "name": "Blood Moon",
+   "group": "Horror",
+   "fur": "700",
+   "skin": "111"
+  },
+  {
+   "name": "Black Heart",
+   "group": "Horror",
+   "fur": "100",
+   "skin": "700"
+  },
+  {
+   "name": "Rotten",
+   "group": "Horror",
+   "fur": "343",
+   "skin": "565"
+  },
+  {
+   "name": "Zombie",
+   "group": "Horror",
+   "fur": "453",
+   "skin": "676"
+  },
+  {
+   "name": "Corpse",
+   "group": "Horror",
+   "fur": "667",
+   "skin": "556"
+  },
+  {
+   "name": "Plague",
+   "group": "Horror",
+   "fur": "552",
+   "skin": "331"
+  },
+  {
+   "name": "Bruise",
+   "group": "Horror",
+   "fur": "314",
+   "skin": "536"
+  },
+  {
+   "name": "Infection",
+   "group": "Horror",
+   "fur": "670",
+   "skin": "422"
+  },
+  {
+   "name": "Bile",
+   "group": "Horror",
+   "fur": "660",
+   "skin": "883"
+  },
+  {
+   "name": "Ghost",
+   "group": "Horror",
+   "fur": "889",
+   "skin": "778"
+  },
+  {
+   "name": "Skeleton",
+   "group": "Horror",
+   "fur": "998",
+   "skin": "332"
+  },
+  {
+   "name": "Nightmare",
+   "group": "Horror",
+   "fur": "001",
+   "skin": "600"
+  },
+  {
+   "name": "Void",
+   "group": "Horror",
+   "fur": "000",
+   "skin": "111"
+  },
+  {
+   "name": "Demon",
+   "group": "Horror",
+   "fur": "400",
+   "skin": "800"
+  },
+  {
+   "name": "Possessed",
+   "group": "Horror",
+   "fur": "101",
+   "skin": "900"
+  },
+  {
+   "name": "Swamp Thing",
+   "group": "Horror",
+   "fur": "230",
+   "skin": "452"
+  },
+  {
+   "name": "Toxic",
+   "group": "Horror",
+   "fur": "280",
+   "skin": "010"
+  },
+  {
+   "name": "Raw Meat",
+   "group": "Horror",
+   "fur": "722",
+   "skin": "955"
+  },
+  {
+   "name": "Grave Dirt",
+   "group": "Horror",
+   "fur": "221",
+   "skin": "443"
+  },
+  {
+   "name": "Vampire",
+   "group": "Horror",
+   "fur": "001",
+   "skin": "987"
+  },
+  {
+   "name": "Frankenstein",
+   "group": "Horror",
+   "fur": "021",
+   "skin": "575"
+  },
+  {
+   "name": "Crypt",
+   "group": "Horror",
+   "fur": "334",
+   "skin": "223"
+  },
+  {
+   "name": "Poison",
+   "group": "Horror",
+   "fur": "407",
+   "skin": "280"
+  },
+  {
+   "name": "Neon Green",
+   "group": "Neon",
+   "fur": "090",
+   "skin": "010"
+  },
+  {
+   "name": "Neon Pink",
+   "group": "Neon",
+   "fur": "905",
+   "skin": "101"
+  },
+  {
+   "name": "Neon Blue",
+   "group": "Neon",
+   "fur": "019",
+   "skin": "001"
+  },
+  {
+   "name": "Neon Orange",
+   "group": "Neon",
+   "fur": "930",
+   "skin": "100"
+  },
+  {
+   "name": "Neon Yellow",
+   "group": "Neon",
+   "fur": "890",
+   "skin": "110"
+  },
+  {
+   "name": "Neon Purple",
+   "group": "Neon",
+   "fur": "609",
+   "skin": "101"
+  },
+  {
+   "name": "Neon Red",
+   "group": "Neon",
+   "fur": "902",
+   "skin": "100"
+  },
+  {
+   "name": "Laser",
+   "group": "Neon",
+   "fur": "095",
+   "skin": "011"
+  },
+  {
+   "name": "Highlighter",
+   "group": "Neon",
+   "fur": "990",
+   "skin": "220"
+  },
+  {
+   "name": "Glow Stick",
+   "group": "Neon",
+   "fur": "393",
+   "skin": "030"
+  },
+  {
+   "name": "Cyber",
+   "group": "Neon",
+   "fur": "099",
+   "skin": "202"
+  },
+  {
+   "name": "Hacker",
+   "group": "Neon",
+   "fur": "010",
+   "skin": "090"
+  },
+  {
+   "name": "Synthwave",
+   "group": "Neon",
+   "fur": "408",
+   "skin": "940"
+  },
+  {
+   "name": "Vapor",
+   "group": "Neon",
+   "fur": "948",
+   "skin": "299"
+  },
+  {
+   "name": "Arcade",
+   "group": "Neon",
+   "fur": "209",
+   "skin": "990"
+  },
+  {
+   "name": "Bumblebee",
+   "group": "Two-Tone",
+   "fur": "980",
+   "skin": "110"
+  },
+  {
+   "name": "Reverse Bee",
+   "group": "Two-Tone",
+   "fur": "110",
+   "skin": "980"
+  },
+  {
+   "name": "Panda",
+   "group": "Two-Tone",
+   "fur": "999",
+   "skin": "111"
+  },
+  {
+   "name": "Reverse Panda",
+   "group": "Two-Tone",
+   "fur": "111",
+   "skin": "999"
+  },
+  {
+   "name": "Watermelon",
+   "group": "Two-Tone",
+   "fur": "252",
+   "skin": "955"
+  },
+  {
+   "name": "Orange Soda",
+   "group": "Two-Tone",
+   "fur": "940",
+   "skin": "999"
+  },
+  {
+   "name": "Blueberry",
+   "group": "Two-Tone",
+   "fur": "236",
+   "skin": "959"
+  },
+  {
+   "name": "Strawberry",
+   "group": "Two-Tone",
+   "fur": "922",
+   "skin": "895"
+  },
+  {
+   "name": "Banana Split",
+   "group": "Two-Tone",
+   "fur": "995",
+   "skin": "642"
+  },
+  {
+   "name": "Mint Chip",
+   "group": "Two-Tone",
+   "fur": "797",
+   "skin": "321"
+  },
+  {
+   "name": "Fudge Sundae",
+   "group": "Two-Tone",
+   "fur": "321",
+   "skin": "999"
+  },
+  {
+   "name": "Candy Cane",
+   "group": "Two-Tone",
+   "fur": "999",
+   "skin": "900"
+  },
+  {
+   "name": "Christmas",
+   "group": "Two-Tone",
+   "fur": "060",
+   "skin": "900"
+  },
+  {
+   "name": "Halloween",
+   "group": "Two-Tone",
+   "fur": "100",
+   "skin": "950"
+  },
+  {
+   "name": "Easter",
+   "group": "Two-Tone",
+   "fur": "879",
+   "skin": "996"
+  },
+  {
+   "name": "Freedom",
+   "group": "Two-Tone",
+   "fur": "029",
+   "skin": "900"
+  },
+  {
+   "name": "Lava",
+   "group": "Two-Tone",
+   "fur": "200",
+   "skin": "950"
+  },
+  {
+   "name": "Ice Fire",
+   "group": "Two-Tone",
+   "fur": "299",
+   "skin": "930"
+  },
+  {
+   "name": "Sunset",
+   "group": "Two-Tone",
+   "fur": "834",
+   "skin": "973"
+  },
+  {
+   "name": "Galaxy",
+   "group": "Two-Tone",
+   "fur": "204",
+   "skin": "759"
+  },
+  {
+   "name": "Deep Sea",
+   "group": "Two-Tone",
+   "fur": "024",
+   "skin": "199"
+  },
+  {
+   "name": "Jungle",
+   "group": "Two-Tone",
+   "fur": "141",
+   "skin": "753"
+  },
+  {
+   "name": "Desert",
+   "group": "Two-Tone",
+   "fur": "864",
+   "skin": "631"
+  },
+  {
+   "name": "Tiger",
+   "group": "Two-Tone",
+   "fur": "950",
+   "skin": "210"
+  },
+  {
+   "name": "Peacock",
+   "group": "Two-Tone",
+   "fur": "047",
+   "skin": "097"
+  },
+  {
+   "name": "Flamingo",
+   "group": "Two-Tone",
+   "fur": "957",
+   "skin": "210"
+  },
+  {
+   "name": "Penguin",
+   "group": "Two-Tone",
+   "fur": "112",
+   "skin": "975"
+  },
+  {
+   "name": "Lobster",
+   "group": "Two-Tone",
+   "fur": "811",
+   "skin": "433"
+  },
+  {
+   "name": "Cactus",
+   "group": "Two-Tone",
+   "fur": "363",
+   "skin": "979"
+  },
+  {
+   "name": "Grape Jelly",
+   "group": "Two-Tone",
+   "fur": "406",
+   "skin": "864"
+  },
+  {
+   "name": "Toothpaste",
+   "group": "Two-Tone",
+   "fur": "999",
+   "skin": "299"
+  },
+  {
+   "name": "Radioactive",
+   "group": "Two-Tone",
+   "fur": "220",
+   "skin": "990"
+  },
+  {
+   "name": "Ruby Black",
+   "group": "Two-Tone",
+   "fur": "600",
+   "skin": "100"
+  },
+  {
+   "name": "Gold Black",
+   "group": "Two-Tone",
+   "fur": "860",
+   "skin": "110"
+  },
+  {
+   "name": "Silver Black",
+   "group": "Two-Tone",
+   "fur": "777",
+   "skin": "111"
+  },
+  {
+   "name": "Pink Black",
+   "group": "Two-Tone",
+   "fur": "946",
+   "skin": "111"
+  },
+  {
+   "name": "Blue Black",
+   "group": "Two-Tone",
+   "fur": "039",
+   "skin": "111"
+  },
+  {
+   "name": "Green Black",
+   "group": "Two-Tone",
+   "fur": "070",
+   "skin": "111"
+  },
+  {
+   "name": "White Gold",
+   "group": "Two-Tone",
+   "fur": "999",
+   "skin": "860"
+  },
+  {
+   "name": "Purple Gold",
+   "group": "Two-Tone",
+   "fur": "407",
+   "skin": "970"
+  },
+  {
+   "name": "Gold",
+   "group": "Metal and Gem",
+   "fur": "752",
+   "skin": "973"
+  },
+  {
+   "name": "Bronze",
+   "group": "Metal and Gem",
+   "fur": "531",
+   "skin": "753"
+  },
+  {
+   "name": "Copper",
+   "group": "Metal and Gem",
+   "fur": "742",
+   "skin": "864"
+  },
+  {
+   "name": "Silver",
+   "group": "Metal and Gem",
+   "fur": "778",
+   "skin": "899"
+  },
+  {
+   "name": "Steel",
+   "group": "Metal and Gem",
+   "fur": "456",
+   "skin": "677"
+  },
+  {
+   "name": "Iron",
+   "group": "Metal and Gem",
+   "fur": "334",
+   "skin": "556"
+  },
+  {
+   "name": "Ruby",
+   "group": "Metal and Gem",
+   "fur": "702",
+   "skin": "935"
+  },
+  {
+   "name": "Sapphire",
+   "group": "Metal and Gem",
+   "fur": "026",
+   "skin": "468"
+  },
+  {
+   "name": "Jade",
+   "group": "Metal and Gem",
+   "fur": "164",
+   "skin": "586"
+  },
+  {
+   "name": "Amethyst",
+   "group": "Metal and Gem",
+   "fur": "536",
+   "skin": "879"
+  },
+  {
+   "name": "Topaz",
+   "group": "Metal and Gem",
+   "fur": "851",
+   "skin": "985"
+  },
+  {
+   "name": "Obsidian",
+   "group": "Metal and Gem",
+   "fur": "112",
+   "skin": "223"
+  },
+  {
+   "name": "Pearl",
+   "group": "Metal and Gem",
+   "fur": "988",
+   "skin": "998"
+  },
+  {
+   "name": "Rose Gold",
+   "group": "Metal and Gem",
+   "fur": "865",
+   "skin": "987"
+  },
+  {
+   "name": "Diamond",
+   "group": "Metal and Gem",
+   "fur": "799",
+   "skin": "999"
+  }
+ ]
+}
